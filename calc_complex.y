@@ -8,9 +8,10 @@
     
     /* Formatos de entrada/salida */
     typedef enum {
-        FMT_CARTESIANO,  /* a+bi */
-        FMT_POLAR,       /* r∠θ */
-        FMT_EXPONENCIAL  /* r*e^(θi) */
+        FMT_BINARIA,      /* a+bi (formato binómico) */
+        FMT_CARTESIANA,   /* (a,b) */
+        FMT_POLAR,        /* r∠θ */
+        FMT_EXPONENCIAL   /* r*e^(θi) */
     } Formato;
     
     extern Formato formato_salida;
@@ -23,7 +24,6 @@
     #include <stdlib.h>
     #include <string.h>
     #include <math.h>
-
     extern FILE *yyin;
     
     #define PI 3.14159265358979323846
@@ -38,7 +38,8 @@
     
     /* Funciones de impresión */
     void print_complex(Complex c);
-    void print_cartesiano(Complex c);
+    void print_binaria(Complex c);
+    void print_cartesiana(Complex c);
     void print_polar(Complex c);
     void print_exponencial(Complex c);
     
@@ -48,7 +49,7 @@
     double grados_a_radianes(double grados);
     double radianes_a_grados(double radianes);
     
-    Formato formato_salida = FMT_CARTESIANO;
+    Formato formato_salida = FMT_BINARIA;
     FILE *archivo_entrada = NULL;
     FILE *archivo_salida = NULL;
 }
@@ -78,10 +79,11 @@
 lineas:
       lineas expr '\n'     { 
           print_complex($2); 
-          if (archivo_salida) 
-              fprintf(archivo_salida, "\n"); 
-          else 
-              printf("\n"); 
+          FILE *out = archivo_salida ? archivo_salida : stdout;
+          fprintf(out, "\n");
+          if (archivo_salida) {
+              fflush(archivo_salida); /* Asegurar que se escriba inmediatamente */
+          }
       }
     | lineas '\n'
     | /* vacío */
@@ -236,9 +238,10 @@ double radianes_a_grados(double radianes) {
 
 /* === FUNCIONES DE IMPRESIÓN === */
 
-void print_cartesiano(Complex c) {
+void print_binaria(Complex c) {
     FILE *out = archivo_salida ? archivo_salida : stdout;
     
+    /* Formato binómico: a+bi */
     if (fabs(c.imag) < 1e-10) {
         fprintf(out, "= %.6g", c.real);
     } else if (fabs(c.real) < 1e-10) {
@@ -250,12 +253,20 @@ void print_cartesiano(Complex c) {
     }
 }
 
+void print_cartesiana(Complex c) {
+    FILE *out = archivo_salida ? archivo_salida : stdout;
+    
+    /* Formato cartesiano: (a,b) */
+    fprintf(out, "= (%.6g,%.6g)", c.real, c.imag);
+}
+
 void print_polar(Complex c) {
     FILE *out = archivo_salida ? archivo_salida : stdout;
     double r = complejo_modulo(c);
     double theta = complejo_argumento(c);
     double theta_grados = radianes_a_grados(theta);
     
+    /* Formato polar: r∠θ */
     fprintf(out, "= %.6g∠%.6g°", r, theta_grados);
 }
 
@@ -264,13 +275,17 @@ void print_exponencial(Complex c) {
     double r = complejo_modulo(c);
     double theta = complejo_argumento(c);
     
+    /* Formato exponencial: r*e^(θi) */
     fprintf(out, "= %.6g*e^(%.6gi)", r, theta);
 }
 
 void print_complex(Complex c) {
     switch (formato_salida) {
-        case FMT_CARTESIANO:
-            print_cartesiano(c);
+        case FMT_BINARIA:
+            print_binaria(c);
+            break;
+        case FMT_CARTESIANA:
+            print_cartesiana(c);
             break;
         case FMT_POLAR:
             print_polar(c);
@@ -284,33 +299,43 @@ void print_complex(Complex c) {
 /* === MAIN === */
 
 void mostrar_uso(const char *programa) {
-    fprintf(stderr, "Uso: %s [-f formato] [-i archivo_entrada] [-o archivo_salida]\n", programa);
-    fprintf(stderr, "Formatos disponibles:\n");
-    fprintf(stderr, "  cartesiano  - a+bi (por defecto)\n");
-    fprintf(stderr, "  polar       - r∠θ\n");
-    fprintf(stderr, "  exponencial - r*e^(θi)\n");
+    fprintf(stderr, "Uso: %s [-b|-c|-p|-e] [-i archivo_entrada] [-o archivo_salida]\n", programa);
+    fprintf(stderr, "\nFormatos de salida:\n");
+    fprintf(stderr, "  -b  Binaria (a+bi) [por defecto]\n");
+    fprintf(stderr, "  -c  Cartesiana (a,b)\n");
+    fprintf(stderr, "  -p  Polar (r∠θ)\n");
+    fprintf(stderr, "  -e  Exponencial (r*e^(θi))\n");
+    fprintf(stderr, "\nOpciones de archivo:\n");
+    fprintf(stderr, "  -i archivo  Lee entrada desde archivo\n");
+    fprintf(stderr, "  -o archivo  Escribe salida a archivo\n");
     fprintf(stderr, "\nFormatos de entrada aceptados:\n");
-    fprintf(stderr, "  Cartesiano: a+bi, (x,y)\n");
-    fprintf(stderr, "  Polar: r∠θ, r<θ\n");
-    fprintf(stderr, "  Exponencial: r*e^(θi)\n");
+    fprintf(stderr, "  Binaria: a+bi, a-bi, bi\n");
+    fprintf(stderr, "  Cartesiana: (a,b)\n");
+    fprintf(stderr, "  Polar: r∠θ, r<θ (θ en grados)\n");
+    fprintf(stderr, "  Exponencial: r*e^(θi) (θ en radianes)\n");
+    fprintf(stderr, "\nEjemplos:\n");
+    fprintf(stderr, "  %s -p -i entrada.txt -o salida.txt\n", programa);
+    fprintf(stderr, "  %s -e < entrada.txt\n", programa);
+    fprintf(stderr, "  echo \"3+4i * 5-2i\" | %s -c\n", programa);
 }
 
 int main(int argc, char **argv) {
+    int formato_especificado = 0;
+    
     /* Procesar argumentos */
     for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "-f") == 0 && i + 1 < argc) {
-            i++;
-            if (strcmp(argv[i], "cartesiano") == 0) {
-                formato_salida = FMT_CARTESIANO;
-            } else if (strcmp(argv[i], "polar") == 0) {
-                formato_salida = FMT_POLAR;
-            } else if (strcmp(argv[i], "exponencial") == 0) {
-                formato_salida = FMT_EXPONENCIAL;
-            } else {
-                fprintf(stderr, "Formato desconocido: %s\n", argv[i]);
-                mostrar_uso(argv[0]);
-                return 1;
-            }
+        if (strcmp(argv[i], "-b") == 0) {
+            formato_salida = FMT_BINARIA;
+            formato_especificado = 1;
+        } else if (strcmp(argv[i], "-c") == 0) {
+            formato_salida = FMT_CARTESIANA;
+            formato_especificado = 1;
+        } else if (strcmp(argv[i], "-p") == 0) {
+            formato_salida = FMT_POLAR;
+            formato_especificado = 1;
+        } else if (strcmp(argv[i], "-e") == 0) {
+            formato_salida = FMT_EXPONENCIAL;
+            formato_especificado = 1;
         } else if (strcmp(argv[i], "-i") == 0 && i + 1 < argc) {
             i++;
             archivo_entrada = fopen(argv[i], "r");
@@ -340,7 +365,8 @@ int main(int argc, char **argv) {
         printf("Calculadora de números complejos (Ctrl+D para salir)\n");
         printf("Formato de salida: ");
         switch (formato_salida) {
-            case FMT_CARTESIANO: printf("Cartesiano (a+bi)\n"); break;
+            case FMT_BINARIA: printf("Binaria (a+bi)\n"); break;
+            case FMT_CARTESIANA: printf("Cartesiana (a,b)\n"); break;
             case FMT_POLAR: printf("Polar (r∠θ)\n"); break;
             case FMT_EXPONENCIAL: printf("Exponencial (r*e^(θi))\n"); break;
         }

@@ -56,16 +56,17 @@ extern int yydebug;
     
     /* Formatos de entrada/salida */
     typedef enum {
-        FMT_CARTESIANO,  /* a+bi */
-        FMT_POLAR,       /* r∠θ */
-        FMT_EXPONENCIAL  /* r*e^(θi) */
+        FMT_BINARIA,      /* a+bi (formato binómico) */
+        FMT_CARTESIANA,   /* (a,b) */
+        FMT_POLAR,        /* r∠θ */
+        FMT_EXPONENCIAL   /* r*e^(θi) */
     } Formato;
     
     extern Formato formato_salida;
     extern FILE *archivo_entrada;
     extern FILE *archivo_salida;
 
-#line 69 "calc_complex.tab.h"
+#line 70 "calc_complex.tab.h"
 
 /* Token kinds.  */
 #ifndef YYTOKENTYPE
@@ -89,13 +90,13 @@ extern int yydebug;
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 union YYSTYPE
 {
-#line 57 "calc_complex.y"
+#line 58 "calc_complex.y"
 
     double real;
     char *str;
     Complex complejo;
 
-#line 99 "calc_complex.tab.h"
+#line 100 "calc_complex.tab.h"
 
 };
 typedef union YYSTYPE YYSTYPE;
