@@ -10,11 +10,19 @@ digit       [0-9]
 sign        [+\-]
 realPlus    {digit}+(\.{digit}+)?([Ee]{sign}?{digit}+)?
 real        {sign}?{realPlus}
-complex_bin {real}{sign}{digit}+(\.{digit}+)?[iI]
+
+/* Patrones para diferentes formatos */
+complex_bin {real}{sign}{realPlus}[iI]
+cartesiano  "("{real}","{real}")"
+polar       {realPlus}("∠"|"<"){real}
+exponencial {realPlus}"*e^("{real}[iI]")"
 
 %%
 
-{complex_bin}    { yylval.str = strdup(yytext); return COMPLEJO; }
+{exponencial}    { yylval.str = strdup(yytext); return COMPLEJO_STR; }
+{polar}          { yylval.str = strdup(yytext); return COMPLEJO_STR; }
+{cartesiano}     { yylval.str = strdup(yytext); return COMPLEJO_STR; }
+{complex_bin}    { yylval.str = strdup(yytext); return COMPLEJO_STR; }
 {real}           { yylval.real = atof(yytext); return REAL; }
 
 [ \t]+           { /* ignore spaces */ }

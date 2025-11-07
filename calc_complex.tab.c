@@ -97,37 +97,63 @@ enum yysymbol_kind_t
   YYSYMBOL_YYerror = 1,                    /* error  */
   YYSYMBOL_YYUNDEF = 2,                    /* "invalid token"  */
   YYSYMBOL_REAL = 3,                       /* REAL  */
-  YYSYMBOL_COMPLEJO = 4,                   /* COMPLEJO  */
-  YYSYMBOL_5_ = 5,                         /* '+'  */
-  YYSYMBOL_6_ = 6,                         /* '-'  */
-  YYSYMBOL_7_ = 7,                         /* '*'  */
-  YYSYMBOL_8_ = 8,                         /* '/'  */
-  YYSYMBOL_UMENOS = 9,                     /* UMENOS  */
-  YYSYMBOL_10_n_ = 10,                     /* '\n'  */
-  YYSYMBOL_11_ = 11,                       /* '('  */
-  YYSYMBOL_12_ = 12,                       /* ')'  */
-  YYSYMBOL_YYACCEPT = 13,                  /* $accept  */
-  YYSYMBOL_lineas = 14,                    /* lineas  */
-  YYSYMBOL_expr = 15                       /* expr  */
+  YYSYMBOL_COMPLEJO_STR = 4,               /* COMPLEJO_STR  */
+  YYSYMBOL_ANGULO = 5,                     /* ANGULO  */
+  YYSYMBOL_EXPONENCIAL = 6,                /* EXPONENCIAL  */
+  YYSYMBOL_7_ = 7,                         /* '+'  */
+  YYSYMBOL_8_ = 8,                         /* '-'  */
+  YYSYMBOL_9_ = 9,                         /* '*'  */
+  YYSYMBOL_10_ = 10,                       /* '/'  */
+  YYSYMBOL_UMENOS = 11,                    /* UMENOS  */
+  YYSYMBOL_12_n_ = 12,                     /* '\n'  */
+  YYSYMBOL_13_ = 13,                       /* '('  */
+  YYSYMBOL_14_ = 14,                       /* ')'  */
+  YYSYMBOL_YYACCEPT = 15,                  /* $accept  */
+  YYSYMBOL_lineas = 16,                    /* lineas  */
+  YYSYMBOL_expr = 17,                      /* expr  */
+  YYSYMBOL_numero_complejo = 18            /* numero_complejo  */
 };
 typedef enum yysymbol_kind_t yysymbol_kind_t;
 
 
 
 /* Unqualified %code blocks.  */
-#line 9 "calc_complex.y"
+#line 21 "calc_complex.y"
 
     #include <stdio.h>
     #include <stdlib.h>
     #include <string.h>
     #include <math.h>
+
+    extern FILE *yyin;
+    
+    #define PI 3.14159265358979323846
     
     void yyerror(const char *s);
     int yylex(void);
-    Complex parse_complex(const char *str);
+    
+    /* Funciones de conversión */
+    Complex cartesiano_a_complejo(double x, double y);
+    Complex polar_a_complejo(double r, double theta);
+    Complex exponencial_a_complejo(double r, double theta);
+    
+    /* Funciones de impresión */
     void print_complex(Complex c);
+    void print_cartesiano(Complex c);
+    void print_polar(Complex c);
+    void print_exponencial(Complex c);
+    
+    /* Funciones auxiliares */
+    double complejo_modulo(Complex c);
+    double complejo_argumento(Complex c);
+    double grados_a_radianes(double grados);
+    double radianes_a_grados(double radianes);
+    
+    Formato formato_salida = FMT_CARTESIANO;
+    FILE *archivo_entrada = NULL;
+    FILE *archivo_salida = NULL;
 
-#line 131 "calc_complex.tab.c"
+#line 157 "calc_complex.tab.c"
 
 #ifdef short
 # undef short
@@ -450,19 +476,19 @@ union yyalloc
 /* YYFINAL -- State number of the termination state.  */
 #define YYFINAL  4
 /* YYLAST -- Last index in YYTABLE.  */
-#define YYLAST   48
+#define YYLAST   46
 
 /* YYNTOKENS -- Number of terminals.  */
-#define YYNTOKENS  13
+#define YYNTOKENS  15
 /* YYNNTS -- Number of nonterminals.  */
-#define YYNNTS  3
+#define YYNNTS  4
 /* YYNRULES -- Number of rules.  */
-#define YYNRULES  13
+#define YYNRULES  14
 /* YYNSTATES -- Number of states.  */
-#define YYNSTATES  23
+#define YYNSTATES  24
 
 /* YYMAXUTOK -- Last valid token kind.  */
-#define YYMAXUTOK   260
+#define YYMAXUTOK   262
 
 
 /* YYTRANSLATE(TOKEN-NUM) -- Symbol number corresponding to TOKEN-NUM
@@ -477,10 +503,10 @@ union yyalloc
 static const yytype_int8 yytranslate[] =
 {
        0,     2,     2,     2,     2,     2,     2,     2,     2,     2,
-      10,     2,     2,     2,     2,     2,     2,     2,     2,     2,
+      12,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
-      11,    12,     7,     5,     2,     6,     2,     8,     2,     2,
+      13,    14,     9,     7,     2,     8,     2,    10,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
@@ -502,15 +528,15 @@ static const yytype_int8 yytranslate[] =
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     1,     2,     3,     4,
-       9
+       5,     6,    11
 };
 
 #if YYDEBUG
 /* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
-static const yytype_int8 yyrline[] =
+static const yytype_uint8 yyrline[] =
 {
-       0,    43,    43,    44,    45,    46,    50,    54,    58,    63,
-      75,    76,    80,    84
+       0,    79,    79,    86,    87,    88,    92,    96,   100,   105,
+     117,   118,   122,   126,   130
 };
 #endif
 
@@ -526,9 +552,9 @@ static const char *yysymbol_name (yysymbol_kind_t yysymbol) YY_ATTRIBUTE_UNUSED;
    First, the terminals, then, starting at YYNTOKENS, nonterminals.  */
 static const char *const yytname[] =
 {
-  "\"end of file\"", "error", "\"invalid token\"", "REAL", "COMPLEJO",
-  "'+'", "'-'", "'*'", "'/'", "UMENOS", "'\\n'", "'('", "')'", "$accept",
-  "lineas", "expr", YY_NULLPTR
+  "\"end of file\"", "error", "\"invalid token\"", "REAL", "COMPLEJO_STR",
+  "ANGULO", "EXPONENCIAL", "'+'", "'-'", "'*'", "'/'", "UMENOS", "'\\n'",
+  "'('", "')'", "$accept", "lineas", "expr", "numero_complejo", YY_NULLPTR
 };
 
 static const char *
@@ -538,7 +564,7 @@ yysymbol_name (yysymbol_kind_t yysymbol)
 }
 #endif
 
-#define YYPACT_NINF (-9)
+#define YYPACT_NINF (-6)
 
 #define yypact_value_is_default(Yyn) \
   ((Yyn) == YYPACT_NINF)
@@ -552,9 +578,9 @@ yysymbol_name (yysymbol_kind_t yysymbol)
    STATE-NUM.  */
 static const yytype_int8 yypact[] =
 {
-       0,    -8,     9,    -9,    -9,    -9,    -9,    28,    -9,    28,
-      38,    -9,    30,    28,    28,    28,    28,    -9,    -9,    10,
-      10,    -9,    -9
+       0,    -5,     2,    -6,    -6,    -6,    -6,    24,    -6,    24,
+      34,    -6,    -6,    26,    24,    24,    24,    24,    -6,    -6,
+      10,    10,    -6,    -6
 };
 
 /* YYDEFACT[STATE-NUM] -- Default reduction number in state STATE-NUM.
@@ -562,21 +588,21 @@ static const yytype_int8 yypact[] =
    means the default is an error.  */
 static const yytype_int8 yydefact[] =
 {
-       0,     0,     0,     5,     1,    12,    13,     0,     3,     0,
-       0,    11,     0,     0,     0,     0,     0,     2,    10,     6,
-       7,     8,     9
+       0,     0,     0,     5,     1,    13,    14,     0,     3,     0,
+       0,    12,    11,     0,     0,     0,     0,     0,     2,    10,
+       6,     7,     8,     9
 };
 
 /* YYPGOTO[NTERM-NUM].  */
 static const yytype_int8 yypgoto[] =
 {
-      -9,    -9,    14
+      -6,    -6,     9,    -6
 };
 
 /* YYDEFGOTO[NTERM-NUM].  */
 static const yytype_int8 yydefgoto[] =
 {
-       0,     2,    10
+       0,     2,    10,    11
 };
 
 /* YYTABLE[YYPACT[STATE-NUM]] -- What to do in state STATE-NUM.  If
@@ -584,43 +610,43 @@ static const yytype_int8 yydefgoto[] =
    number is the opposite.  If YYTABLE_NINF, syntax error.  */
 static const yytype_int8 yytable[] =
 {
-      -4,     1,     3,    -4,    -4,     0,    -4,     0,     0,     4,
-      -4,    -4,     5,     6,     0,     7,     0,    15,    16,     8,
-       9,    11,     0,    12,     0,     0,     0,    19,    20,    21,
-      22,     5,     6,     0,     7,    13,    14,    15,    16,     9,
-       0,     0,    18,    13,    14,    15,    16,     0,    17
+      -4,     1,     4,    -4,    -4,     5,     6,     3,    -4,     0,
+       7,     0,    -4,    -4,     8,     9,    12,     0,    13,    16,
+      17,     0,     0,    20,    21,    22,    23,     5,     6,     0,
+       0,     0,     7,    14,    15,    16,    17,     9,     0,     0,
+      19,    14,    15,    16,    17,     0,    18
 };
 
 static const yytype_int8 yycheck[] =
 {
-       0,     1,    10,     3,     4,    -1,     6,    -1,    -1,     0,
-      10,    11,     3,     4,    -1,     6,    -1,     7,     8,    10,
-      11,     7,    -1,     9,    -1,    -1,    -1,    13,    14,    15,
-      16,     3,     4,    -1,     6,     5,     6,     7,     8,    11,
-      -1,    -1,    12,     5,     6,     7,     8,    -1,    10
+       0,     1,     0,     3,     4,     3,     4,    12,     8,    -1,
+       8,    -1,    12,    13,    12,    13,     7,    -1,     9,     9,
+      10,    -1,    -1,    14,    15,    16,    17,     3,     4,    -1,
+      -1,    -1,     8,     7,     8,     9,    10,    13,    -1,    -1,
+      14,     7,     8,     9,    10,    -1,    12
 };
 
 /* YYSTOS[STATE-NUM] -- The symbol kind of the accessing symbol of
    state STATE-NUM.  */
 static const yytype_int8 yystos[] =
 {
-       0,     1,    14,    10,     0,     3,     4,     6,    10,    11,
-      15,    15,    15,     5,     6,     7,     8,    10,    12,    15,
-      15,    15,    15
+       0,     1,    16,    12,     0,     3,     4,     8,    12,    13,
+      17,    18,    17,    17,     7,     8,     9,    10,    12,    14,
+      17,    17,    17,    17
 };
 
 /* YYR1[RULE-NUM] -- Symbol kind of the left-hand side of rule RULE-NUM.  */
 static const yytype_int8 yyr1[] =
 {
-       0,    13,    14,    14,    14,    14,    15,    15,    15,    15,
-      15,    15,    15,    15
+       0,    15,    16,    16,    16,    16,    17,    17,    17,    17,
+      17,    17,    17,    18,    18
 };
 
 /* YYR2[RULE-NUM] -- Number of symbols on the right-hand side of rule RULE-NUM.  */
 static const yytype_int8 yyr2[] =
 {
        0,     2,     3,     2,     0,     2,     3,     3,     3,     3,
-       3,     2,     1,     1
+       3,     2,     1,     1,     1
 };
 
 
@@ -1084,47 +1110,53 @@ yyreduce:
   switch (yyn)
     {
   case 2: /* lineas: lineas expr '\n'  */
-#line 43 "calc_complex.y"
-                           { print_complex((yyvsp[-1].complejo)); printf("\n"); }
-#line 1090 "calc_complex.tab.c"
+#line 79 "calc_complex.y"
+                           { 
+          print_complex((yyvsp[-1].complejo)); 
+          if (archivo_salida) 
+              fprintf(archivo_salida, "\n"); 
+          else 
+              printf("\n"); 
+      }
+#line 1122 "calc_complex.tab.c"
     break;
 
   case 5: /* lineas: error '\n'  */
-#line 46 "calc_complex.y"
-                           { yyerror("Reintroduzca la línea anterior:"); yyerrok; }
-#line 1096 "calc_complex.tab.c"
+#line 88 "calc_complex.y"
+                           { yyerror("Error de sintaxis"); yyerrok; }
+#line 1128 "calc_complex.tab.c"
     break;
 
   case 6: /* expr: expr '+' expr  */
-#line 50 "calc_complex.y"
+#line 92 "calc_complex.y"
                            { 
           (yyval.complejo).real = (yyvsp[-2].complejo).real + (yyvsp[0].complejo).real; 
           (yyval.complejo).imag = (yyvsp[-2].complejo).imag + (yyvsp[0].complejo).imag; 
       }
-#line 1105 "calc_complex.tab.c"
+#line 1137 "calc_complex.tab.c"
     break;
 
   case 7: /* expr: expr '-' expr  */
-#line 54 "calc_complex.y"
+#line 96 "calc_complex.y"
                            { 
           (yyval.complejo).real = (yyvsp[-2].complejo).real - (yyvsp[0].complejo).real; 
           (yyval.complejo).imag = (yyvsp[-2].complejo).imag - (yyvsp[0].complejo).imag; 
       }
-#line 1114 "calc_complex.tab.c"
+#line 1146 "calc_complex.tab.c"
     break;
 
   case 8: /* expr: expr '*' expr  */
-#line 58 "calc_complex.y"
+#line 100 "calc_complex.y"
                            { 
           /* (a+bi)(c+di) = (ac-bd) + (ad+bc)i */
           (yyval.complejo).real = (yyvsp[-2].complejo).real * (yyvsp[0].complejo).real - (yyvsp[-2].complejo).imag * (yyvsp[0].complejo).imag;
           (yyval.complejo).imag = (yyvsp[-2].complejo).real * (yyvsp[0].complejo).imag + (yyvsp[-2].complejo).imag * (yyvsp[0].complejo).real;
       }
-#line 1124 "calc_complex.tab.c"
+#line 1156 "calc_complex.tab.c"
     break;
 
   case 9: /* expr: expr '/' expr  */
-#line 63 "calc_complex.y"
+#line 105 "calc_complex.y"
                            { 
           /* (a+bi)/(c+di) = [(ac+bd) + (bc-ad)i] / (c²+d²) */
           double divisor = (yyvsp[0].complejo).real * (yyvsp[0].complejo).real + (yyvsp[0].complejo).imag * (yyvsp[0].complejo).imag;
@@ -1137,44 +1169,106 @@ yyreduce:
               (yyval.complejo).imag = ((yyvsp[-2].complejo).imag * (yyvsp[0].complejo).real - (yyvsp[-2].complejo).real * (yyvsp[0].complejo).imag) / divisor;
           }
       }
-#line 1141 "calc_complex.tab.c"
+#line 1173 "calc_complex.tab.c"
     break;
 
   case 10: /* expr: '(' expr ')'  */
-#line 75 "calc_complex.y"
+#line 117 "calc_complex.y"
                            { (yyval.complejo) = (yyvsp[-1].complejo); }
-#line 1147 "calc_complex.tab.c"
+#line 1179 "calc_complex.tab.c"
     break;
 
   case 11: /* expr: '-' expr  */
-#line 76 "calc_complex.y"
+#line 118 "calc_complex.y"
                             { 
           (yyval.complejo).real = -(yyvsp[0].complejo).real; 
           (yyval.complejo).imag = -(yyvsp[0].complejo).imag; 
       }
-#line 1156 "calc_complex.tab.c"
+#line 1188 "calc_complex.tab.c"
     break;
 
-  case 12: /* expr: REAL  */
-#line 80 "calc_complex.y"
+  case 12: /* expr: numero_complejo  */
+#line 122 "calc_complex.y"
+                           { (yyval.complejo) = (yyvsp[0].complejo); }
+#line 1194 "calc_complex.tab.c"
+    break;
+
+  case 13: /* numero_complejo: REAL  */
+#line 126 "calc_complex.y"
                            { 
           (yyval.complejo).real = (yyvsp[0].real); 
           (yyval.complejo).imag = 0; 
       }
-#line 1165 "calc_complex.tab.c"
+#line 1203 "calc_complex.tab.c"
     break;
 
-  case 13: /* expr: COMPLEJO  */
-#line 84 "calc_complex.y"
+  case 14: /* numero_complejo: COMPLEJO_STR  */
+#line 130 "calc_complex.y"
                            { 
-          (yyval.complejo) = parse_complex((yyvsp[0].str)); 
-          free((yyvsp[0].str)); 
+          /* Parseo del string complejo */
+          char *str = (yyvsp[0].str);
+          Complex c = {0, 0};
+          
+          /* Detectar formato */
+          if (strchr(str, ',')) {
+              /* Formato cartesiano (x,y) */
+              double x, y;
+              if (sscanf(str, "(%lf,%lf)", &x, &y) == 2) {
+                  c = cartesiano_a_complejo(x, y);
+              }
+          } else if (strstr(str, "∠") || strstr(str, "<")) {
+              /* Formato polar r∠θ */
+              double r, theta;
+              if (sscanf(str, "%lf∠%lf", &r, &theta) == 2 || 
+                  sscanf(str, "%lf<%lf", &r, &theta) == 2) {
+                  c = polar_a_complejo(r, grados_a_radianes(theta));
+              }
+          } else if (strstr(str, "e^")) {
+              /* Formato exponencial r*e^(θi) */
+              double r, theta;
+              if (sscanf(str, "%lf*e^(%lfi)", &r, &theta) == 2) {
+                  c = exponencial_a_complejo(r, theta);
+              }
+          } else {
+              /* Formato a+bi estándar */
+              int len = strlen(str);
+              int sign_pos = -1;
+              
+              for (int i = len - 2; i > 0; i--) {
+                  if ((str[i] == '+' || str[i] == '-') && 
+                      (str[i-1] >= '0' && str[i-1] <= '9')) {
+                      sign_pos = i;
+                      break;
+                  }
+              }
+              
+              if (sign_pos > 0) {
+                  char *temp = strdup(str);
+                  temp[sign_pos] = '\0';
+                  c.real = atof(temp);
+                  c.imag = atof(temp + sign_pos + 1);
+                  if (str[sign_pos] == '-') {
+                      c.imag = -c.imag;
+                  }
+                  free(temp);
+              } else if (strchr(str, 'i') || strchr(str, 'I')) {
+                  /* Solo parte imaginaria */
+                  c.real = 0;
+                  c.imag = atof(str);
+              } else {
+                  c.real = atof(str);
+                  c.imag = 0;
+              }
+          }
+          
+          free((yyvsp[0].str));
+          (yyval.complejo) = c;
       }
-#line 1174 "calc_complex.tab.c"
+#line 1268 "calc_complex.tab.c"
     break;
 
 
-#line 1178 "calc_complex.tab.c"
+#line 1272 "calc_complex.tab.c"
 
       default: break;
     }
@@ -1367,60 +1461,169 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 90 "calc_complex.y"
+#line 192 "calc_complex.y"
 
 
 void yyerror(const char *s) {
     fprintf(stderr, "Error: %s\n", s);
 }
 
-/* Función para parsear un número complejo de la forma "a+bi" o "a-bi" */
-Complex parse_complex(const char *str) {
+/* === FUNCIONES DE CONVERSIÓN === */
+
+Complex cartesiano_a_complejo(double x, double y) {
     Complex c;
-    char *temp = strdup(str);
-    int len = strlen(temp);
-    
-    /* Buscar el signo del término imaginario*/
-    int sign_pos = -1;
-    for (int i = len - 2; i > 0; i--) {
-        if ((temp[i] == '+' || temp[i] == '-') && 
-            (temp[i-1] >= '0' && temp[i-1] <= '9')) {
-            sign_pos = i;
-            break;
-        }
-    }
-    
-    if (sign_pos > 0) {
-        temp[sign_pos] = '\0';
-        c.real = atof(temp);
-        c.imag = atof(temp + sign_pos + 1);
-        if (temp[sign_pos] == '-') {
-            c.imag = -c.imag;
-        }
-    } else {
-        c.real = 0;
-        c.imag = 0;
-    }
-    
-    free(temp);
+    c.real = x;
+    c.imag = y;
     return c;
 }
 
-/* Función para imprimir un número complejo */
-void print_complex(Complex c) {
-    if (c.imag == 0) {
-        printf("= %g", c.real);
-    } else if (c.real == 0) {
-        printf("= %gi", c.imag);
+Complex polar_a_complejo(double r, double theta) {
+    Complex c;
+    c.real = r * cos(theta);
+    c.imag = r * sin(theta);
+    return c;
+}
+
+Complex exponencial_a_complejo(double r, double theta) {
+    /* r*e^(θi) = r*cos(θ) + r*sin(θ)i */
+    return polar_a_complejo(r, theta);
+}
+
+/* === FUNCIONES AUXILIARES === */
+
+double complejo_modulo(Complex c) {
+    return sqrt(c.real * c.real + c.imag * c.imag);
+}
+
+double complejo_argumento(Complex c) {
+    return atan2(c.imag, c.real);
+}
+
+double grados_a_radianes(double grados) {
+    return grados * PI / 180.0;
+}
+
+double radianes_a_grados(double radianes) {
+    return radianes * 180.0 / PI;
+}
+
+/* === FUNCIONES DE IMPRESIÓN === */
+
+void print_cartesiano(Complex c) {
+    FILE *out = archivo_salida ? archivo_salida : stdout;
+    
+    if (fabs(c.imag) < 1e-10) {
+        fprintf(out, "= %.6g", c.real);
+    } else if (fabs(c.real) < 1e-10) {
+        fprintf(out, "= %.6gi", c.imag);
     } else if (c.imag > 0) {
-        printf("= %g+%gi", c.real, c.imag);
+        fprintf(out, "= %.6g+%.6gi", c.real, c.imag);
     } else {
-        printf("= %g%gi", c.real, c.imag);
+        fprintf(out, "= %.6g%.6gi", c.real, c.imag);
     }
 }
 
-int main(void) {
-    printf("Calculadora de números complejos (Ctrl+D para salir)\n");
+void print_polar(Complex c) {
+    FILE *out = archivo_salida ? archivo_salida : stdout;
+    double r = complejo_modulo(c);
+    double theta = complejo_argumento(c);
+    double theta_grados = radianes_a_grados(theta);
+    
+    fprintf(out, "= %.6g∠%.6g°", r, theta_grados);
+}
+
+void print_exponencial(Complex c) {
+    FILE *out = archivo_salida ? archivo_salida : stdout;
+    double r = complejo_modulo(c);
+    double theta = complejo_argumento(c);
+    
+    fprintf(out, "= %.6g*e^(%.6gi)", r, theta);
+}
+
+void print_complex(Complex c) {
+    switch (formato_salida) {
+        case FMT_CARTESIANO:
+            print_cartesiano(c);
+            break;
+        case FMT_POLAR:
+            print_polar(c);
+            break;
+        case FMT_EXPONENCIAL:
+            print_exponencial(c);
+            break;
+    }
+}
+
+/* === MAIN === */
+
+void mostrar_uso(const char *programa) {
+    fprintf(stderr, "Uso: %s [-f formato] [-i archivo_entrada] [-o archivo_salida]\n", programa);
+    fprintf(stderr, "Formatos disponibles:\n");
+    fprintf(stderr, "  cartesiano  - a+bi (por defecto)\n");
+    fprintf(stderr, "  polar       - r∠θ\n");
+    fprintf(stderr, "  exponencial - r*e^(θi)\n");
+    fprintf(stderr, "\nFormatos de entrada aceptados:\n");
+    fprintf(stderr, "  Cartesiano: a+bi, (x,y)\n");
+    fprintf(stderr, "  Polar: r∠θ, r<θ\n");
+    fprintf(stderr, "  Exponencial: r*e^(θi)\n");
+}
+
+int main(int argc, char **argv) {
+    /* Procesar argumentos */
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "-f") == 0 && i + 1 < argc) {
+            i++;
+            if (strcmp(argv[i], "cartesiano") == 0) {
+                formato_salida = FMT_CARTESIANO;
+            } else if (strcmp(argv[i], "polar") == 0) {
+                formato_salida = FMT_POLAR;
+            } else if (strcmp(argv[i], "exponencial") == 0) {
+                formato_salida = FMT_EXPONENCIAL;
+            } else {
+                fprintf(stderr, "Formato desconocido: %s\n", argv[i]);
+                mostrar_uso(argv[0]);
+                return 1;
+            }
+        } else if (strcmp(argv[i], "-i") == 0 && i + 1 < argc) {
+            i++;
+            archivo_entrada = fopen(argv[i], "r");
+            if (!archivo_entrada) {
+                fprintf(stderr, "Error: no se puede abrir %s\n", argv[i]);
+                return 1;
+            }
+            yyin = archivo_entrada;
+        } else if (strcmp(argv[i], "-o") == 0 && i + 1 < argc) {
+            i++;
+            archivo_salida = fopen(argv[i], "w");
+            if (!archivo_salida) {
+                fprintf(stderr, "Error: no se puede crear %s\n", argv[i]);
+                return 1;
+            }
+        } else if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
+            mostrar_uso(argv[0]);
+            return 0;
+        } else {
+            fprintf(stderr, "Opción desconocida: %s\n", argv[i]);
+            mostrar_uso(argv[0]);
+            return 1;
+        }
+    }
+    
+    if (!archivo_entrada) {
+        printf("Calculadora de números complejos (Ctrl+D para salir)\n");
+        printf("Formato de salida: ");
+        switch (formato_salida) {
+            case FMT_CARTESIANO: printf("Cartesiano (a+bi)\n"); break;
+            case FMT_POLAR: printf("Polar (r∠θ)\n"); break;
+            case FMT_EXPONENCIAL: printf("Exponencial (r*e^(θi))\n"); break;
+        }
+        printf("\n");
+    }
+    
     yyparse();
+    
+    if (archivo_entrada) fclose(archivo_entrada);
+    if (archivo_salida) fclose(archivo_salida);
+    
     return 0;
 }

@@ -47,13 +47,25 @@ extern int yydebug;
 /* "%code requires" blocks.  */
 #line 1 "calc_complex.y"
 
+    #include <stdio.h>
     /* Estructura para números complejos */
     typedef struct {
         double real;
         double imag;
     } Complex;
+    
+    /* Formatos de entrada/salida */
+    typedef enum {
+        FMT_CARTESIANO,  /* a+bi */
+        FMT_POLAR,       /* r∠θ */
+        FMT_EXPONENCIAL  /* r*e^(θi) */
+    } Formato;
+    
+    extern Formato formato_salida;
+    extern FILE *archivo_entrada;
+    extern FILE *archivo_salida;
 
-#line 57 "calc_complex.tab.h"
+#line 69 "calc_complex.tab.h"
 
 /* Token kinds.  */
 #ifndef YYTOKENTYPE
@@ -65,8 +77,10 @@ extern int yydebug;
     YYerror = 256,                 /* error  */
     YYUNDEF = 257,                 /* "invalid token"  */
     REAL = 258,                    /* REAL  */
-    COMPLEJO = 259,                /* COMPLEJO  */
-    UMENOS = 260                   /* UMENOS  */
+    COMPLEJO_STR = 259,            /* COMPLEJO_STR  */
+    ANGULO = 260,                  /* ANGULO  */
+    EXPONENCIAL = 261,             /* EXPONENCIAL  */
+    UMENOS = 262                   /* UMENOS  */
   };
   typedef enum yytokentype yytoken_kind_t;
 #endif
@@ -75,13 +89,13 @@ extern int yydebug;
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 union YYSTYPE
 {
-#line 22 "calc_complex.y"
+#line 57 "calc_complex.y"
 
     double real;
     char *str;
     Complex complejo;
 
-#line 85 "calc_complex.tab.h"
+#line 99 "calc_complex.tab.h"
 
 };
 typedef union YYSTYPE YYSTYPE;
