@@ -62,11 +62,18 @@ extern int yydebug;
         FMT_EXPONENCIAL   /* r*e^(θi) */
     } Formato;
     
-    extern Formato formato_salida;
+    /* Estructura para expresión con formato */
+    typedef struct {
+        Complex valor;
+        char *expresion_str;
+        Formato formato;
+    } ExprConFormato;
+    
+    extern Formato formato_salida_defecto;
     extern FILE *archivo_entrada;
     extern FILE *archivo_salida;
 
-#line 70 "calc_complex.tab.h"
+#line 77 "calc_complex.tab.h"
 
 /* Token kinds.  */
 #ifndef YYTOKENTYPE
@@ -79,9 +86,14 @@ extern int yydebug;
     YYUNDEF = 257,                 /* "invalid token"  */
     REAL = 258,                    /* REAL  */
     COMPLEJO_STR = 259,            /* COMPLEJO_STR  */
-    ANGULO = 260,                  /* ANGULO  */
-    EXPONENCIAL = 261,             /* EXPONENCIAL  */
-    UMENOS = 262                   /* UMENOS  */
+    IMAGINARY = 260,               /* IMAGINARY  */
+    ANGULO = 261,                  /* ANGULO  */
+    EXPONENCIAL = 262,             /* EXPONENCIAL  */
+    FMT_B = 263,                   /* FMT_B  */
+    FMT_C = 264,                   /* FMT_C  */
+    FMT_P = 265,                   /* FMT_P  */
+    FMT_E = 266,                   /* FMT_E  */
+    UMENOS = 267                   /* UMENOS  */
   };
   typedef enum yytokentype yytoken_kind_t;
 #endif
@@ -90,13 +102,14 @@ extern int yydebug;
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 union YYSTYPE
 {
-#line 58 "calc_complex.y"
+#line 68 "calc_complex.y"
 
     double real;
     char *str;
     Complex complejo;
+    ExprConFormato expr_fmt;
 
-#line 100 "calc_complex.tab.h"
+#line 113 "calc_complex.tab.h"
 
 };
 typedef union YYSTYPE YYSTYPE;

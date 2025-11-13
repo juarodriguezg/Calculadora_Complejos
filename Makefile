@@ -1,5 +1,5 @@
 CC = gcc
-CFLAGS = -Wall -g
+CFLAGS = -Wall -g #-DYYDEBUG=1
 LDFLAGS = -lm
 
 all: calc_complex

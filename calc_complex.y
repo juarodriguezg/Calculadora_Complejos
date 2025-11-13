@@ -14,7 +14,14 @@
         FMT_EXPONENCIAL   /* r*e^(θi) */
     } Formato;
     
-    extern Formato formato_salida;
+    /* Estructura para expresión con formato */
+    typedef struct {
+        Complex valor;
+        char *expresion_str;
+        Formato formato;
+    } ExprConFormato;
+    
+    extern Formato formato_salida_defecto;
     extern FILE *archivo_entrada;
     extern FILE *archivo_salida;
 }
@@ -30,6 +37,7 @@
     
     void yyerror(const char *s);
     int yylex(void);
+    int yydebug = 0;
     
     /* Funciones de conversión */
     Complex cartesiano_a_complejo(double x, double y);
@@ -37,7 +45,7 @@
     Complex exponencial_a_complejo(double r, double theta);
     
     /* Funciones de impresión */
-    void print_complex(Complex c);
+    void print_complex(Complex c, Formato formato, const char *expr_str);
     void print_binaria(Complex c);
     void print_cartesiana(Complex c);
     void print_polar(Complex c);
@@ -48,8 +56,10 @@
     double complejo_argumento(Complex c);
     double grados_a_radianes(double grados);
     double radianes_a_grados(double radianes);
+    char* construir_expresion(const char *izq, const char *op, const char *der);
+    char* format_number(Complex c);
     
-    Formato formato_salida = FMT_BINARIA;
+    Formato formato_salida_defecto = FMT_BINARIA;
     FILE *archivo_entrada = NULL;
     FILE *archivo_salida = NULL;
 }
@@ -59,14 +69,16 @@
     double real;
     char *str;
     Complex complejo;
+    ExprConFormato expr_fmt;
 }
 
 /* === Declaración de tokens con sus tipos === */
 %token <real> REAL
-%token <str> COMPLEJO_STR
+%token <str> COMPLEJO_STR IMAGINARY
 %token ANGULO EXPONENCIAL
+%token FMT_B FMT_C FMT_P FMT_E
 
-%type <complejo> expr numero_complejo
+%type <expr_fmt> expr numero_complejo linea_con_formato
 
 /* === Precedencia === */
 %left '+' '-'
@@ -77,57 +89,150 @@
 
 /* === Gramática === */
 lineas:
-      lineas expr '\n'     { 
-          print_complex($2); 
+      lineas linea_con_formato '\n'     { 
+          print_complex($2.valor, $2.formato, $2.expresion_str); 
           FILE *out = archivo_salida ? archivo_salida : stdout;
           fprintf(out, "\n");
           if (archivo_salida) {
-              fflush(archivo_salida); /* Asegurar que se escriba inmediatamente */
+              fflush(archivo_salida);
           }
+          free($2.expresion_str);
+      }
+    | lineas linea_con_formato          { 
+          /* Permitir última línea sin salto de línea */
+          print_complex($2.valor, $2.formato, $2.expresion_str); 
+          FILE *out = archivo_salida ? archivo_salida : stdout;
+          fprintf(out, "\n");
+          if (archivo_salida) {
+              fflush(archivo_salida);
+          }
+          free($2.expresion_str);
       }
     | lineas '\n'
     | /* vacío */
     | error '\n'           { yyerror("Error de sintaxis"); yyerrok; }
     ;
 
+
+linea_con_formato:
+      expr                { 
+          $$.valor = $1.valor; 
+          $$.expresion_str = $1.expresion_str;
+          $$.formato = formato_salida_defecto;
+      }
+    | expr FMT_B          { 
+          $$.valor = $1.valor; 
+          $$.expresion_str = $1.expresion_str;
+          $$.formato = FMT_BINARIA;
+      }
+    | expr FMT_C          { 
+          $$.valor = $1.valor; 
+          $$.expresion_str = $1.expresion_str;
+          $$.formato = FMT_CARTESIANA;
+      }
+    | expr FMT_P          { 
+          $$.valor = $1.valor; 
+          $$.expresion_str = $1.expresion_str;
+          $$.formato = FMT_POLAR;
+      }
+    | expr FMT_E          { 
+          $$.valor = $1.valor; 
+          $$.expresion_str = $1.expresion_str;
+          $$.formato = FMT_EXPONENCIAL;
+      }
+    ;
+
 expr:
       expr '+' expr        { 
-          $$.real = $1.real + $3.real; 
-          $$.imag = $1.imag + $3.imag; 
+          $$.valor.real = $1.valor.real + $3.valor.real; 
+          $$.valor.imag = $1.valor.imag + $3.valor.imag;
+          $$.expresion_str = construir_expresion($1.expresion_str, "+", $3.expresion_str);
+          free($1.expresion_str);
+          free($3.expresion_str);
       }
     | expr '-' expr        { 
-          $$.real = $1.real - $3.real; 
-          $$.imag = $1.imag - $3.imag; 
+          $$.valor.real = $1.valor.real - $3.valor.real; 
+          $$.valor.imag = $1.valor.imag - $3.valor.imag;
+          $$.expresion_str = construir_expresion($1.expresion_str, "-", $3.expresion_str);
+          free($1.expresion_str);
+          free($3.expresion_str);
       }
     | expr '*' expr        { 
           /* (a+bi)(c+di) = (ac-bd) + (ad+bc)i */
-          $$.real = $1.real * $3.real - $1.imag * $3.imag;
-          $$.imag = $1.real * $3.imag + $1.imag * $3.real;
+          $$.valor.real = $1.valor.real * $3.valor.real - $1.valor.imag * $3.valor.imag;
+          $$.valor.imag = $1.valor.real * $3.valor.imag + $1.valor.imag * $3.valor.real;
+          $$.expresion_str = construir_expresion($1.expresion_str, "*", $3.expresion_str);
+          free($1.expresion_str);
+          free($3.expresion_str);
       }
     | expr '/' expr        { 
           /* (a+bi)/(c+di) = [(ac+bd) + (bc-ad)i] / (c²+d²) */
-          double divisor = $3.real * $3.real + $3.imag * $3.imag;
+          double divisor = $3.valor.real * $3.valor.real + $3.valor.imag * $3.valor.imag;
           if (divisor == 0) {
               yyerror("División por cero");
-              $$.real = 0;
-              $$.imag = 0;
+              $$.valor.real = 0;
+              $$.valor.imag = 0;
           } else {
-              $$.real = ($1.real * $3.real + $1.imag * $3.imag) / divisor;
-              $$.imag = ($1.imag * $3.real - $1.real * $3.imag) / divisor;
+              $$.valor.real = ($1.valor.real * $3.valor.real + $1.valor.imag * $3.valor.imag) / divisor;
+              $$.valor.imag = ($1.valor.imag * $3.valor.real - $1.valor.real * $3.valor.imag) / divisor;
           }
+          $$.expresion_str = construir_expresion($1.expresion_str, "/", $3.expresion_str);
+          free($1.expresion_str);
+          free($3.expresion_str);
       }
-    | '(' expr ')'         { $$ = $2; }
+    | '(' expr ')'         { 
+          $$.valor = $2.valor; 
+          char *temp = malloc(strlen($2.expresion_str) + 3);
+          sprintf(temp, "(%s)", $2.expresion_str);
+          $$.expresion_str = temp;
+          free($2.expresion_str);
+      }
     | '-' expr %prec UMENOS { 
-          $$.real = -$2.real; 
-          $$.imag = -$2.imag; 
+          $$.valor.real = -$2.valor.real; 
+          $$.valor.imag = -$2.valor.imag;
+          char *temp = malloc(strlen($2.expresion_str) + 3);
+          sprintf(temp, "-%s", $2.expresion_str);
+          $$.expresion_str = temp;
+          free($2.expresion_str);
       }
-    | numero_complejo      { $$ = $1; }
+    | numero_complejo      { 
+          $$.valor = $1.valor;
+          $$.expresion_str = $1.expresion_str;
+      }
     ;
 
 numero_complejo:
       REAL                 { 
-          $$.real = $1; 
-          $$.imag = 0; 
+          $$.valor.real = $1; 
+          $$.valor.imag = 0;
+          $$.expresion_str = malloc(50);
+          sprintf($$.expresion_str, "%.6g", $1);
+      }
+    | IMAGINARY            {
+          /* Nuevo: manejo de imaginarios solos (i, 2i, -3i, etc.) */
+          char *str = $1;
+          $$.valor.real = 0;
+          
+          /* Extraer el coeficiente antes de 'i' */
+          if (strcmp(str, "i") == 0 || strcmp(str, "I") == 0) {
+              $$.valor.imag = 1.0;
+          } else if (strcmp(str, "-i") == 0 || strcmp(str, "-I") == 0) {
+              $$.valor.imag = -1.0;
+          } else if (strcmp(str, "+i") == 0 || strcmp(str, "+I") == 0) {
+              $$.valor.imag = 1.0;
+          } else {
+              /* Eliminar la 'i' o 'I' al final */
+              char *temp = strdup(str);
+              int len = strlen(temp);
+              if (temp[len-1] == 'i' || temp[len-1] == 'I') {
+                  temp[len-1] = '\0';
+              }
+              $$.valor.imag = atof(temp);
+              free(temp);
+          }
+          
+          $$.expresion_str = strdup($1);
+          free($1);
       }
     | COMPLEJO_STR         { 
           /* Parseo del string complejo */
@@ -186,8 +291,9 @@ numero_complejo:
               }
           }
           
+          $$.valor = c;
+          $$.expresion_str = strdup($1);
           free($1);
-          $$ = c;
       }
     ;
 
@@ -236,6 +342,27 @@ double radianes_a_grados(double radianes) {
     return radianes * 180.0 / PI;
 }
 
+char* construir_expresion(const char *izq, const char *op, const char *der) {
+    size_t len = strlen(izq) + strlen(op) + strlen(der) + 5;
+    char *result = malloc(len);
+    sprintf(result, "%s %s %s", izq, op, der);
+    return result;
+}
+
+char* format_number(Complex c) {
+    char *result = malloc(100);
+    if (fabs(c.imag) < 1e-10) {
+        sprintf(result, "%.6g", c.real);
+    } else if (fabs(c.real) < 1e-10) {
+        sprintf(result, "%.6gi", c.imag);
+    } else if (c.imag > 0) {
+        sprintf(result, "%.6g+%.6gi", c.real, c.imag);
+    } else {
+        sprintf(result, "%.6g%.6gi", c.real, c.imag);
+    }
+    return result;
+}
+
 /* === FUNCIONES DE IMPRESIÓN === */
 
 void print_binaria(Complex c) {
@@ -243,13 +370,13 @@ void print_binaria(Complex c) {
     
     /* Formato binómico: a+bi */
     if (fabs(c.imag) < 1e-10) {
-        fprintf(out, "= %.6g", c.real);
+        fprintf(out, "%.6g", c.real);
     } else if (fabs(c.real) < 1e-10) {
-        fprintf(out, "= %.6gi", c.imag);
+        fprintf(out, "%.6gi", c.imag);
     } else if (c.imag > 0) {
-        fprintf(out, "= %.6g+%.6gi", c.real, c.imag);
+        fprintf(out, "%.6g+%.6gi", c.real, c.imag);
     } else {
-        fprintf(out, "= %.6g%.6gi", c.real, c.imag);
+        fprintf(out, "%.6g%.6gi", c.real, c.imag);
     }
 }
 
@@ -257,7 +384,7 @@ void print_cartesiana(Complex c) {
     FILE *out = archivo_salida ? archivo_salida : stdout;
     
     /* Formato cartesiano: (a,b) */
-    fprintf(out, "= (%.6g,%.6g)", c.real, c.imag);
+    fprintf(out, "(%.6g,%.6g)", c.real, c.imag);
 }
 
 void print_polar(Complex c) {
@@ -267,7 +394,7 @@ void print_polar(Complex c) {
     double theta_grados = radianes_a_grados(theta);
     
     /* Formato polar: r∠θ */
-    fprintf(out, "= %.6g∠%.6g°", r, theta_grados);
+    fprintf(out, "%.6g∠%.6g°", r, theta_grados);
 }
 
 void print_exponencial(Complex c) {
@@ -276,11 +403,17 @@ void print_exponencial(Complex c) {
     double theta = complejo_argumento(c);
     
     /* Formato exponencial: r*e^(θi) */
-    fprintf(out, "= %.6g*e^(%.6gi)", r, theta);
+    fprintf(out, "%.6g*e^(%.6gi)", r, theta);
 }
 
-void print_complex(Complex c) {
-    switch (formato_salida) {
+void print_complex(Complex c, Formato formato, const char *expr_str) {
+    FILE *out = archivo_salida ? archivo_salida : stdout;
+    
+    /* Imprimir la expresión original */
+    fprintf(out, "%s = ", expr_str);
+    
+    /* Imprimir el resultado en el formato especificado */
+    switch (formato) {
         case FMT_BINARIA:
             print_binaria(c);
             break;
@@ -300,7 +433,7 @@ void print_complex(Complex c) {
 
 void mostrar_uso(const char *programa) {
     fprintf(stderr, "Uso: %s [-b|-c|-p|-e] [-i archivo_entrada] [-o archivo_salida]\n", programa);
-    fprintf(stderr, "\nFormatos de salida:\n");
+    fprintf(stderr, "\nFormatos de salida por defecto:\n");
     fprintf(stderr, "  -b  Binaria (a+bi) [por defecto]\n");
     fprintf(stderr, "  -c  Cartesiana (a,b)\n");
     fprintf(stderr, "  -p  Polar (r∠θ)\n");
@@ -309,33 +442,33 @@ void mostrar_uso(const char *programa) {
     fprintf(stderr, "  -i archivo  Lee entrada desde archivo\n");
     fprintf(stderr, "  -o archivo  Escribe salida a archivo\n");
     fprintf(stderr, "\nFormatos de entrada aceptados:\n");
-    fprintf(stderr, "  Binaria: a+bi, a-bi, bi\n");
+    fprintf(stderr, "  Binaria: a+bi, a-bi, bi, i (imaginarios solos)\n");
     fprintf(stderr, "  Cartesiana: (a,b)\n");
     fprintf(stderr, "  Polar: r∠θ, r<θ (θ en grados)\n");
     fprintf(stderr, "  Exponencial: r*e^(θi) (θ en radianes)\n");
+    fprintf(stderr, "\nFlags por línea:\n");
+    fprintf(stderr, "  :b  Mostrar resultado en formato binaria\n");
+    fprintf(stderr, "  :c  Mostrar resultado en formato cartesiana\n");
+    fprintf(stderr, "  :p  Mostrar resultado en formato polar\n");
+    fprintf(stderr, "  :e  Mostrar resultado en formato exponencial\n");
     fprintf(stderr, "\nEjemplos:\n");
+    fprintf(stderr, "  3+4i * 5-2i        -> usa formato por defecto\n");
+    fprintf(stderr, "  3+4i * 5-2i :p     -> resultado en polar\n");
+    fprintf(stderr, "  i + 2i :c          -> imaginarios solos, resultado cartesiano\n");
     fprintf(stderr, "  %s -p -i entrada.txt -o salida.txt\n", programa);
-    fprintf(stderr, "  %s -e < entrada.txt\n", programa);
-    fprintf(stderr, "  echo \"3+4i * 5-2i\" | %s -c\n", programa);
 }
 
 int main(int argc, char **argv) {
-    int formato_especificado = 0;
-    
     /* Procesar argumentos */
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "-b") == 0) {
-            formato_salida = FMT_BINARIA;
-            formato_especificado = 1;
+            formato_salida_defecto = FMT_BINARIA;
         } else if (strcmp(argv[i], "-c") == 0) {
-            formato_salida = FMT_CARTESIANA;
-            formato_especificado = 1;
+            formato_salida_defecto = FMT_CARTESIANA;
         } else if (strcmp(argv[i], "-p") == 0) {
-            formato_salida = FMT_POLAR;
-            formato_especificado = 1;
+            formato_salida_defecto = FMT_POLAR;
         } else if (strcmp(argv[i], "-e") == 0) {
-            formato_salida = FMT_EXPONENCIAL;
-            formato_especificado = 1;
+            formato_salida_defecto = FMT_EXPONENCIAL;
         } else if (strcmp(argv[i], "-i") == 0 && i + 1 < argc) {
             i++;
             archivo_entrada = fopen(argv[i], "r");
@@ -363,13 +496,14 @@ int main(int argc, char **argv) {
     
     if (!archivo_entrada) {
         printf("Calculadora de números complejos (Ctrl+D para salir)\n");
-        printf("Formato de salida: ");
-        switch (formato_salida) {
+        printf("Formato de salida por defecto: ");
+        switch (formato_salida_defecto) {
             case FMT_BINARIA: printf("Binaria (a+bi)\n"); break;
             case FMT_CARTESIANA: printf("Cartesiana (a,b)\n"); break;
             case FMT_POLAR: printf("Polar (r∠θ)\n"); break;
             case FMT_EXPONENCIAL: printf("Exponencial (r*e^(θi))\n"); break;
         }
+        printf("Usa :b, :c, :p, :e al final de cada línea para cambiar formato\n");
         printf("\n");
     }
     
