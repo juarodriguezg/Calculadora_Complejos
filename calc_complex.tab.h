@@ -62,18 +62,51 @@ extern int yydebug;
         FMT_EXPONENCIAL   /* r*e^(θi) */
     } Formato;
     
+    /* === NUEVO: Tipos de nodos para el AST === */
+    typedef enum {
+        NODE_NUMERO,
+        NODE_VARIABLE,
+        NODE_SUMA,
+        NODE_RESTA,
+        NODE_MULT,
+        NODE_DIV,
+        NODE_NEG
+    } TipoNodo;
+    
+    /* Estructura de nodo del AST */
+    typedef struct Nodo {
+        TipoNodo tipo;
+        union {
+            Complex numero;           /* Para NODE_NUMERO */
+            char *variable;           /* Para NODE_VARIABLE */
+            struct {                  /* Para operaciones binarias */
+                struct Nodo *izq;
+                struct Nodo *der;
+            } binario;
+            struct Nodo *unario;     /* Para NODE_NEG */
+        } dato;
+        char *expresion_str;
+    } Nodo;
+    
     /* Estructura para expresión con formato */
     typedef struct {
-        Complex valor;
+        Nodo *arbol;              /* AST en lugar de valor directo */
         char *expresion_str;
         Formato formato;
     } ExprConFormato;
+    
+    /* Tabla de símbolos */
+    #define MAX_SYMBOLS 100
+    typedef struct {
+        char *nombre;
+        Complex valor;
+    } Simbolo;
     
     extern Formato formato_salida_defecto;
     extern FILE *archivo_entrada;
     extern FILE *archivo_salida;
 
-#line 77 "calc_complex.tab.h"
+#line 110 "calc_complex.tab.h"
 
 /* Token kinds.  */
 #ifndef YYTOKENTYPE
@@ -87,13 +120,14 @@ extern int yydebug;
     REAL = 258,                    /* REAL  */
     COMPLEJO_STR = 259,            /* COMPLEJO_STR  */
     IMAGINARY = 260,               /* IMAGINARY  */
-    ANGULO = 261,                  /* ANGULO  */
-    EXPONENCIAL = 262,             /* EXPONENCIAL  */
-    FMT_B = 263,                   /* FMT_B  */
-    FMT_C = 264,                   /* FMT_C  */
-    FMT_P = 265,                   /* FMT_P  */
-    FMT_E = 266,                   /* FMT_E  */
-    UMENOS = 267                   /* UMENOS  */
+    IDENTIFIER = 261,              /* IDENTIFIER  */
+    WHERE = 262,                   /* WHERE  */
+    THEN = 263,                    /* THEN  */
+    FMT_B = 264,                   /* FMT_B  */
+    FMT_C = 265,                   /* FMT_C  */
+    FMT_P = 266,                   /* FMT_P  */
+    FMT_E = 267,                   /* FMT_E  */
+    UMENOS = 268                   /* UMENOS  */
   };
   typedef enum yytokentype yytoken_kind_t;
 #endif
@@ -102,14 +136,15 @@ extern int yydebug;
 #if ! defined YYSTYPE && ! defined YYSTYPE_IS_DECLARED
 union YYSTYPE
 {
-#line 68 "calc_complex.y"
+#line 117 "calc_complex.y"
 
     double real;
     char *str;
     Complex complejo;
     ExprConFormato expr_fmt;
+    Nodo *nodo;
 
-#line 113 "calc_complex.tab.h"
+#line 148 "calc_complex.tab.h"
 
 };
 typedef union YYSTYPE YYSTYPE;

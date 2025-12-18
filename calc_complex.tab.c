@@ -99,32 +99,38 @@ enum yysymbol_kind_t
   YYSYMBOL_REAL = 3,                       /* REAL  */
   YYSYMBOL_COMPLEJO_STR = 4,               /* COMPLEJO_STR  */
   YYSYMBOL_IMAGINARY = 5,                  /* IMAGINARY  */
-  YYSYMBOL_ANGULO = 6,                     /* ANGULO  */
-  YYSYMBOL_EXPONENCIAL = 7,                /* EXPONENCIAL  */
-  YYSYMBOL_FMT_B = 8,                      /* FMT_B  */
-  YYSYMBOL_FMT_C = 9,                      /* FMT_C  */
-  YYSYMBOL_FMT_P = 10,                     /* FMT_P  */
-  YYSYMBOL_FMT_E = 11,                     /* FMT_E  */
-  YYSYMBOL_12_ = 12,                       /* '+'  */
-  YYSYMBOL_13_ = 13,                       /* '-'  */
-  YYSYMBOL_14_ = 14,                       /* '*'  */
-  YYSYMBOL_15_ = 15,                       /* '/'  */
-  YYSYMBOL_UMENOS = 16,                    /* UMENOS  */
-  YYSYMBOL_17_n_ = 17,                     /* '\n'  */
-  YYSYMBOL_18_ = 18,                       /* '('  */
-  YYSYMBOL_19_ = 19,                       /* ')'  */
-  YYSYMBOL_YYACCEPT = 20,                  /* $accept  */
-  YYSYMBOL_lineas = 21,                    /* lineas  */
-  YYSYMBOL_linea_con_formato = 22,         /* linea_con_formato  */
-  YYSYMBOL_expr = 23,                      /* expr  */
-  YYSYMBOL_numero_complejo = 24            /* numero_complejo  */
+  YYSYMBOL_IDENTIFIER = 6,                 /* IDENTIFIER  */
+  YYSYMBOL_WHERE = 7,                      /* WHERE  */
+  YYSYMBOL_THEN = 8,                       /* THEN  */
+  YYSYMBOL_FMT_B = 9,                      /* FMT_B  */
+  YYSYMBOL_FMT_C = 10,                     /* FMT_C  */
+  YYSYMBOL_FMT_P = 11,                     /* FMT_P  */
+  YYSYMBOL_FMT_E = 12,                     /* FMT_E  */
+  YYSYMBOL_13_ = 13,                       /* '+'  */
+  YYSYMBOL_14_ = 14,                       /* '-'  */
+  YYSYMBOL_15_ = 15,                       /* '*'  */
+  YYSYMBOL_16_ = 16,                       /* '/'  */
+  YYSYMBOL_UMENOS = 17,                    /* UMENOS  */
+  YYSYMBOL_18_n_ = 18,                     /* '\n'  */
+  YYSYMBOL_19_ = 19,                       /* '='  */
+  YYSYMBOL_20_ = 20,                       /* '('  */
+  YYSYMBOL_21_ = 21,                       /* ')'  */
+  YYSYMBOL_YYACCEPT = 22,                  /* $accept  */
+  YYSYMBOL_lineas = 23,                    /* lineas  */
+  YYSYMBOL_expresion_completa = 24,        /* expresion_completa  */
+  YYSYMBOL_formato_opcional = 25,          /* formato_opcional  */
+  YYSYMBOL_lista_asignaciones = 26,        /* lista_asignaciones  */
+  YYSYMBOL_asignacion = 27,                /* asignacion  */
+  YYSYMBOL_linea_con_formato = 28,         /* linea_con_formato  */
+  YYSYMBOL_expr = 29,                      /* expr  */
+  YYSYMBOL_numero_complejo = 30            /* numero_complejo  */
 };
 typedef enum yysymbol_kind_t yysymbol_kind_t;
 
 
 
 /* Unqualified %code blocks.  */
-#line 29 "calc_complex.y"
+#line 62 "calc_complex.y"
 
     #include <stdio.h>
     #include <stdlib.h>
@@ -137,6 +143,18 @@ typedef enum yysymbol_kind_t yysymbol_kind_t;
     void yyerror(const char *s);
     int yylex(void);
     int yydebug = 0;
+    
+    /* Tabla de símbolos global */
+    Simbolo tabla_simbolos[MAX_SYMBOLS];
+    int num_simbolos = 0;
+    
+    /* === NUEVAS: Funciones para el AST === */
+    Nodo* crear_nodo_numero(Complex c, const char *expr_str);
+    Nodo* crear_nodo_variable(const char *nombre);
+    Nodo* crear_nodo_binario(TipoNodo tipo, Nodo *izq, Nodo *der, const char *op);
+    Nodo* crear_nodo_unario(Nodo *expr);
+    Complex evaluar_nodo(Nodo *nodo);
+    void liberar_nodo(Nodo *nodo);
     
     /* Funciones de conversión */
     Complex cartesiano_a_complejo(double x, double y);
@@ -156,13 +174,17 @@ typedef enum yysymbol_kind_t yysymbol_kind_t;
     double grados_a_radianes(double grados);
     double radianes_a_grados(double radianes);
     char* construir_expresion(const char *izq, const char *op, const char *der);
-    char* format_number(Complex c);
+    
+    /* Funciones de tabla de símbolos */
+    void agregar_simbolo(const char *nombre, Complex valor);
+    Complex* buscar_simbolo(const char *nombre);
+    void limpiar_tabla_simbolos();
     
     Formato formato_salida_defecto = FMT_BINARIA;
     FILE *archivo_entrada = NULL;
     FILE *archivo_salida = NULL;
 
-#line 166 "calc_complex.tab.c"
+#line 188 "calc_complex.tab.c"
 
 #ifdef short
 # undef short
@@ -485,19 +507,19 @@ union yyalloc
 /* YYFINAL -- State number of the termination state.  */
 #define YYFINAL  4
 /* YYLAST -- Last index in YYTABLE.  */
-#define YYLAST   51
+#define YYLAST   77
 
 /* YYNTOKENS -- Number of terminals.  */
-#define YYNTOKENS  20
+#define YYNTOKENS  22
 /* YYNNTS -- Number of nonterminals.  */
-#define YYNNTS  5
+#define YYNNTS  9
 /* YYNRULES -- Number of rules.  */
-#define YYNRULES  21
+#define YYNRULES  32
 /* YYNSTATES -- Number of states.  */
-#define YYNSTATES  30
+#define YYNSTATES  44
 
 /* YYMAXUTOK -- Last valid token kind.  */
-#define YYMAXUTOK   267
+#define YYMAXUTOK   268
 
 
 /* YYTRANSLATE(TOKEN-NUM) -- Symbol number corresponding to TOKEN-NUM
@@ -512,12 +534,12 @@ union yyalloc
 static const yytype_int8 yytranslate[] =
 {
        0,     2,     2,     2,     2,     2,     2,     2,     2,     2,
-      17,     2,     2,     2,     2,     2,     2,     2,     2,     2,
+      18,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
-      18,    19,    14,    12,     2,    13,     2,    15,     2,     2,
+      20,    21,    15,    13,     2,    14,     2,    16,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
-       2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
+       2,    19,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
@@ -537,16 +559,17 @@ static const yytype_int8 yytranslate[] =
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     2,     2,     2,     2,
        2,     2,     2,     2,     2,     2,     1,     2,     3,     4,
-       5,     6,     7,     8,     9,    10,    11,    16
+       5,     6,     7,     8,     9,    10,    11,    12,    17
 };
 
 #if YYDEBUG
 /* YYRLINE[YYN] -- Source line where rule number YYN was defined.  */
-static const yytype_uint8 yyrline[] =
+static const yytype_int16 yyrline[] =
 {
-       0,    92,    92,   101,   111,   112,   113,   118,   123,   128,
-     133,   138,   146,   153,   160,   168,   183,   190,   198,   205,
-     211,   237
+       0,   145,   145,   157,   170,   171,   172,   177,   182,   199,
+     200,   201,   202,   203,   207,   210,   221,   238,   243,   248,
+     253,   258,   266,   269,   272,   275,   278,   285,   288,   292,
+     298,   307,   331
 };
 #endif
 
@@ -563,9 +586,11 @@ static const char *yysymbol_name (yysymbol_kind_t yysymbol) YY_ATTRIBUTE_UNUSED;
 static const char *const yytname[] =
 {
   "\"end of file\"", "error", "\"invalid token\"", "REAL", "COMPLEJO_STR",
-  "IMAGINARY", "ANGULO", "EXPONENCIAL", "FMT_B", "FMT_C", "FMT_P", "FMT_E",
-  "'+'", "'-'", "'*'", "'/'", "UMENOS", "'\\n'", "'('", "')'", "$accept",
-  "lineas", "linea_con_formato", "expr", "numero_complejo", YY_NULLPTR
+  "IMAGINARY", "IDENTIFIER", "WHERE", "THEN", "FMT_B", "FMT_C", "FMT_P",
+  "FMT_E", "'+'", "'-'", "'*'", "'/'", "UMENOS", "'\\n'", "'='", "'('",
+  "')'", "$accept", "lineas", "expresion_completa", "formato_opcional",
+  "lista_asignaciones", "asignacion", "linea_con_formato", "expr",
+  "numero_complejo", YY_NULLPTR
 };
 
 static const char *
@@ -575,7 +600,7 @@ yysymbol_name (yysymbol_kind_t yysymbol)
 }
 #endif
 
-#define YYPACT_NINF (-16)
+#define YYPACT_NINF (-18)
 
 #define yypact_value_is_default(Yyn) \
   ((Yyn) == YYPACT_NINF)
@@ -589,9 +614,11 @@ yysymbol_name (yysymbol_kind_t yysymbol)
    STATE-NUM.  */
 static const yytype_int8 yypact[] =
 {
-       0,   -15,     6,   -16,   -16,   -16,   -16,   -16,    17,   -16,
-      17,    -2,    28,   -16,   -16,    32,   -16,   -16,   -16,   -16,
-     -16,    17,    17,    17,    17,   -16,    -7,    -7,   -16,   -16
+       5,   -17,    26,   -18,   -18,   -18,   -18,   -18,   -18,    31,
+     -18,    31,   -11,   -18,    43,   -18,   -18,    47,   -18,     6,
+     -18,   -18,   -18,   -18,    31,    31,    31,    31,   -18,    -6,
+      60,   -18,   -12,   -12,   -18,   -18,    31,   -18,   -18,   -18,
+     -18,   -18,   -18,    61
 };
 
 /* YYDEFACT[STATE-NUM] -- Default reduction number in state STATE-NUM.
@@ -599,21 +626,23 @@ static const yytype_int8 yypact[] =
    means the default is an error.  */
 static const yytype_int8 yydefact[] =
 {
-       0,     0,     0,     6,     1,    19,    21,    20,     0,     4,
-       0,     3,     7,    18,    17,     0,     2,     8,     9,    10,
-      11,     0,     0,     0,     0,    16,    12,    13,    14,    15
+       0,     0,     0,     6,     1,    30,    32,    31,    28,     0,
+       4,     0,     3,     7,    17,    29,    27,     0,     2,     0,
+      18,    19,    20,    21,     0,     0,     0,     0,    26,     0,
+       9,    14,    22,    23,    24,    25,     0,    10,    11,    12,
+      13,     8,    15,    16
 };
 
 /* YYPGOTO[NTERM-NUM].  */
 static const yytype_int8 yypgoto[] =
 {
-     -16,   -16,   -16,     4,   -16
+     -18,   -18,   -18,   -18,   -18,   -16,   -18,    -9,   -18
 };
 
 /* YYDEFGOTO[NTERM-NUM].  */
 static const yytype_int8 yydefgoto[] =
 {
-       0,     2,    11,    12,    13
+       0,     2,    12,    41,    30,    31,    13,    14,    15
 };
 
 /* YYTABLE[YYPACT[STATE-NUM]] -- What to do in state STATE-NUM.  If
@@ -621,47 +650,55 @@ static const yytype_int8 yydefgoto[] =
    number is the opposite.  If YYTABLE_NINF, syntax error.  */
 static const yytype_int8 yytable[] =
 {
-      -5,     1,     3,    -5,    -5,    -5,     4,    23,    24,     5,
-       6,     7,    14,    -5,    15,    16,     0,    -5,    -5,     8,
-       5,     6,     7,     9,    10,    26,    27,    28,    29,     0,
-       8,     0,     0,     0,     0,    10,    17,    18,    19,    20,
-      21,    22,    23,    24,    21,    22,    23,    24,     0,     0,
-       0,    25
+      16,     3,    17,    26,    27,    -5,     1,    18,    -5,    -5,
+      -5,    -5,    29,    36,    42,    32,    33,    34,    35,    -5,
+       0,     0,     0,    -5,     0,    -5,     4,    43,     0,     5,
+       6,     7,     8,     0,     5,     6,     7,     8,     0,     0,
+       9,     0,     0,     0,    10,     9,    11,     0,     0,     0,
+      19,    11,    20,    21,    22,    23,    24,    25,    26,    27,
+      24,    25,    26,    27,     0,     0,    29,     0,    28,    37,
+      38,    39,    40,     0,    24,    25,    26,    27
 };
 
 static const yytype_int8 yycheck[] =
 {
-       0,     1,    17,     3,     4,     5,     0,    14,    15,     3,
-       4,     5,     8,    13,    10,    17,    -1,    17,    18,    13,
-       3,     4,     5,    17,    18,    21,    22,    23,    24,    -1,
-      13,    -1,    -1,    -1,    -1,    18,     8,     9,    10,    11,
-      12,    13,    14,    15,    12,    13,    14,    15,    -1,    -1,
-      -1,    19
+       9,    18,    11,    15,    16,     0,     1,    18,     3,     4,
+       5,     6,     6,    19,    30,    24,    25,    26,    27,    14,
+      -1,    -1,    -1,    18,    -1,    20,     0,    36,    -1,     3,
+       4,     5,     6,    -1,     3,     4,     5,     6,    -1,    -1,
+      14,    -1,    -1,    -1,    18,    14,    20,    -1,    -1,    -1,
+       7,    20,     9,    10,    11,    12,    13,    14,    15,    16,
+      13,    14,    15,    16,    -1,    -1,     6,    -1,    21,     9,
+      10,    11,    12,    -1,    13,    14,    15,    16
 };
 
 /* YYSTOS[STATE-NUM] -- The symbol kind of the accessing symbol of
    state STATE-NUM.  */
 static const yytype_int8 yystos[] =
 {
-       0,     1,    21,    17,     0,     3,     4,     5,    13,    17,
-      18,    22,    23,    24,    23,    23,    17,     8,     9,    10,
-      11,    12,    13,    14,    15,    19,    23,    23,    23,    23
+       0,     1,    23,    18,     0,     3,     4,     5,     6,    14,
+      18,    20,    24,    28,    29,    30,    29,    29,    18,     7,
+       9,    10,    11,    12,    13,    14,    15,    16,    21,     6,
+      26,    27,    29,    29,    29,    29,    19,     9,    10,    11,
+      12,    25,    27,    29
 };
 
 /* YYR1[RULE-NUM] -- Symbol kind of the left-hand side of rule RULE-NUM.  */
 static const yytype_int8 yyr1[] =
 {
-       0,    20,    21,    21,    21,    21,    21,    22,    22,    22,
-      22,    22,    23,    23,    23,    23,    23,    23,    23,    24,
-      24,    24
+       0,    22,    23,    23,    23,    23,    23,    24,    24,    25,
+      25,    25,    25,    25,    26,    26,    27,    28,    28,    28,
+      28,    28,    29,    29,    29,    29,    29,    29,    29,    29,
+      30,    30,    30
 };
 
 /* YYR2[RULE-NUM] -- Number of symbols on the right-hand side of rule RULE-NUM.  */
 static const yytype_int8 yyr2[] =
 {
-       0,     2,     3,     2,     2,     0,     2,     1,     2,     2,
+       0,     2,     3,     2,     2,     0,     2,     1,     4,     0,
+       1,     1,     1,     1,     1,     2,     3,     1,     2,     2,
        2,     2,     3,     3,     3,     3,     3,     2,     1,     1,
-       1,     1
+       1,     1,     1
 };
 
 
@@ -1124,253 +1161,331 @@ yyreduce:
   YY_REDUCE_PRINT (yyn);
   switch (yyn)
     {
-  case 2: /* lineas: lineas linea_con_formato '\n'  */
-#line 92 "calc_complex.y"
-                                        { 
-          print_complex((yyvsp[-1].expr_fmt).valor, (yyvsp[-1].expr_fmt).formato, (yyvsp[-1].expr_fmt).expresion_str); 
+  case 2: /* lineas: lineas expresion_completa '\n'  */
+#line 145 "calc_complex.y"
+                                         { 
+          Complex resultado = evaluar_nodo((yyvsp[-1].expr_fmt).arbol);
+          print_complex(resultado, (yyvsp[-1].expr_fmt).formato, (yyvsp[-1].expr_fmt).expresion_str); 
           FILE *out = archivo_salida ? archivo_salida : stdout;
           fprintf(out, "\n");
           if (archivo_salida) {
               fflush(archivo_salida);
           }
           free((yyvsp[-1].expr_fmt).expresion_str);
+          liberar_nodo((yyvsp[-1].expr_fmt).arbol);
+          limpiar_tabla_simbolos();
       }
-#line 1139 "calc_complex.tab.c"
+#line 1179 "calc_complex.tab.c"
     break;
 
-  case 3: /* lineas: lineas linea_con_formato  */
-#line 101 "calc_complex.y"
-                                        { 
+  case 3: /* lineas: lineas expresion_completa  */
+#line 157 "calc_complex.y"
+                                         { 
           /* Permitir última línea sin salto de línea */
-          print_complex((yyvsp[0].expr_fmt).valor, (yyvsp[0].expr_fmt).formato, (yyvsp[0].expr_fmt).expresion_str); 
+          Complex resultado = evaluar_nodo((yyvsp[0].expr_fmt).arbol);
+          print_complex(resultado, (yyvsp[0].expr_fmt).formato, (yyvsp[0].expr_fmt).expresion_str); 
           FILE *out = archivo_salida ? archivo_salida : stdout;
           fprintf(out, "\n");
           if (archivo_salida) {
               fflush(archivo_salida);
           }
           free((yyvsp[0].expr_fmt).expresion_str);
+          liberar_nodo((yyvsp[0].expr_fmt).arbol);
+          limpiar_tabla_simbolos();
       }
-#line 1154 "calc_complex.tab.c"
+#line 1197 "calc_complex.tab.c"
     break;
 
   case 6: /* lineas: error '\n'  */
-#line 113 "calc_complex.y"
-                           { yyerror("Error de sintaxis"); yyerrok; }
-#line 1160 "calc_complex.tab.c"
+#line 172 "calc_complex.y"
+                           { yyerror("Error de sintaxis"); yyerrok; limpiar_tabla_simbolos(); }
+#line 1203 "calc_complex.tab.c"
     break;
 
-  case 7: /* linea_con_formato: expr  */
-#line 118 "calc_complex.y"
-                          { 
-          (yyval.expr_fmt).valor = (yyvsp[0].expr_fmt).valor; 
+  case 7: /* expresion_completa: linea_con_formato  */
+#line 177 "calc_complex.y"
+                                                  {
+          (yyval.expr_fmt).arbol = (yyvsp[0].expr_fmt).arbol;
           (yyval.expr_fmt).expresion_str = (yyvsp[0].expr_fmt).expresion_str;
+          (yyval.expr_fmt).formato = (yyvsp[0].expr_fmt).formato;
+      }
+#line 1213 "calc_complex.tab.c"
+    break;
+
+  case 8: /* expresion_completa: expr WHERE lista_asignaciones formato_opcional  */
+#line 182 "calc_complex.y"
+                                                      {
+          /* La expresión ya está en el AST, las variables están en la tabla */
+          (yyval.expr_fmt).arbol = (yyvsp[-3].nodo);
+          
+          /* Construir string completo con where */
+          size_t len = strlen((yyvsp[-3].nodo)->expresion_str) + strlen(" where ") + strlen((yyvsp[-1].str)) + 1;
+          char *full_expr = malloc(len);
+          sprintf(full_expr, "%s where %s", (yyvsp[-3].nodo)->expresion_str, (yyvsp[-1].str));
+          
+          (yyval.expr_fmt).expresion_str = full_expr;
+          (yyval.expr_fmt).formato = (yyvsp[0].real);
+          
+          free((yyvsp[-1].str));
+      }
+#line 1232 "calc_complex.tab.c"
+    break;
+
+  case 9: /* formato_opcional: %empty  */
+#line 199 "calc_complex.y"
+                            { (yyval.real) = formato_salida_defecto; }
+#line 1238 "calc_complex.tab.c"
+    break;
+
+  case 10: /* formato_opcional: FMT_B  */
+#line 200 "calc_complex.y"
+                           { (yyval.real) = FMT_BINARIA; }
+#line 1244 "calc_complex.tab.c"
+    break;
+
+  case 11: /* formato_opcional: FMT_C  */
+#line 201 "calc_complex.y"
+                           { (yyval.real) = FMT_CARTESIANA; }
+#line 1250 "calc_complex.tab.c"
+    break;
+
+  case 12: /* formato_opcional: FMT_P  */
+#line 202 "calc_complex.y"
+                           { (yyval.real) = FMT_POLAR; }
+#line 1256 "calc_complex.tab.c"
+    break;
+
+  case 13: /* formato_opcional: FMT_E  */
+#line 203 "calc_complex.y"
+                           { (yyval.real) = FMT_EXPONENCIAL; }
+#line 1262 "calc_complex.tab.c"
+    break;
+
+  case 14: /* lista_asignaciones: asignacion  */
+#line 207 "calc_complex.y"
+                                        {
+          (yyval.str) = (yyvsp[0].str);
+      }
+#line 1270 "calc_complex.tab.c"
+    break;
+
+  case 15: /* lista_asignaciones: lista_asignaciones asignacion  */
+#line 210 "calc_complex.y"
+                                    {
+          size_t len = strlen((yyvsp[-1].str)) + strlen(" ") + strlen((yyvsp[0].str)) + 1;
+          char *result = malloc(len);
+          sprintf(result, "%s %s", (yyvsp[-1].str), (yyvsp[0].str));
+          (yyval.str) = result;
+          free((yyvsp[-1].str));
+          free((yyvsp[0].str));
+      }
+#line 1283 "calc_complex.tab.c"
+    break;
+
+  case 16: /* asignacion: IDENTIFIER '=' expr  */
+#line 221 "calc_complex.y"
+                                         {
+          /* Evaluar la expresión AHORA (puede usar variables ya definidas) */
+          Complex valor = evaluar_nodo((yyvsp[0].nodo));
+          agregar_simbolo((yyvsp[-2].str), valor);
+          
+          /* Construir string de asignación */
+          size_t len = strlen((yyvsp[-2].str)) + strlen("=") + strlen((yyvsp[0].nodo)->expresion_str) + 1;
+          char *result = malloc(len);
+          sprintf(result, "%s=%s", (yyvsp[-2].str), (yyvsp[0].nodo)->expresion_str);
+          
+          (yyval.str) = result;
+          free((yyvsp[-2].str));
+          liberar_nodo((yyvsp[0].nodo));
+      }
+#line 1302 "calc_complex.tab.c"
+    break;
+
+  case 17: /* linea_con_formato: expr  */
+#line 238 "calc_complex.y"
+                          { 
+          (yyval.expr_fmt).arbol = (yyvsp[0].nodo);
+          (yyval.expr_fmt).expresion_str = (yyvsp[0].nodo)->expresion_str ? strdup((yyvsp[0].nodo)->expresion_str) : strdup("");
           (yyval.expr_fmt).formato = formato_salida_defecto;
-      }
-#line 1170 "calc_complex.tab.c"
-    break;
-
-  case 8: /* linea_con_formato: expr FMT_B  */
-#line 123 "calc_complex.y"
-                          { 
-          (yyval.expr_fmt).valor = (yyvsp[-1].expr_fmt).valor; 
-          (yyval.expr_fmt).expresion_str = (yyvsp[-1].expr_fmt).expresion_str;
-          (yyval.expr_fmt).formato = FMT_BINARIA;
-      }
-#line 1180 "calc_complex.tab.c"
-    break;
-
-  case 9: /* linea_con_formato: expr FMT_C  */
-#line 128 "calc_complex.y"
-                          { 
-          (yyval.expr_fmt).valor = (yyvsp[-1].expr_fmt).valor; 
-          (yyval.expr_fmt).expresion_str = (yyvsp[-1].expr_fmt).expresion_str;
-          (yyval.expr_fmt).formato = FMT_CARTESIANA;
-      }
-#line 1190 "calc_complex.tab.c"
-    break;
-
-  case 10: /* linea_con_formato: expr FMT_P  */
-#line 133 "calc_complex.y"
-                          { 
-          (yyval.expr_fmt).valor = (yyvsp[-1].expr_fmt).valor; 
-          (yyval.expr_fmt).expresion_str = (yyvsp[-1].expr_fmt).expresion_str;
-          (yyval.expr_fmt).formato = FMT_POLAR;
-      }
-#line 1200 "calc_complex.tab.c"
-    break;
-
-  case 11: /* linea_con_formato: expr FMT_E  */
-#line 138 "calc_complex.y"
-                          { 
-          (yyval.expr_fmt).valor = (yyvsp[-1].expr_fmt).valor; 
-          (yyval.expr_fmt).expresion_str = (yyvsp[-1].expr_fmt).expresion_str;
-          (yyval.expr_fmt).formato = FMT_EXPONENCIAL;
-      }
-#line 1210 "calc_complex.tab.c"
-    break;
-
-  case 12: /* expr: expr '+' expr  */
-#line 146 "calc_complex.y"
-                           { 
-          (yyval.expr_fmt).valor.real = (yyvsp[-2].expr_fmt).valor.real + (yyvsp[0].expr_fmt).valor.real; 
-          (yyval.expr_fmt).valor.imag = (yyvsp[-2].expr_fmt).valor.imag + (yyvsp[0].expr_fmt).valor.imag;
-          (yyval.expr_fmt).expresion_str = construir_expresion((yyvsp[-2].expr_fmt).expresion_str, "+", (yyvsp[0].expr_fmt).expresion_str);
-          free((yyvsp[-2].expr_fmt).expresion_str);
-          free((yyvsp[0].expr_fmt).expresion_str);
-      }
-#line 1222 "calc_complex.tab.c"
-    break;
-
-  case 13: /* expr: expr '-' expr  */
-#line 153 "calc_complex.y"
-                           { 
-          (yyval.expr_fmt).valor.real = (yyvsp[-2].expr_fmt).valor.real - (yyvsp[0].expr_fmt).valor.real; 
-          (yyval.expr_fmt).valor.imag = (yyvsp[-2].expr_fmt).valor.imag - (yyvsp[0].expr_fmt).valor.imag;
-          (yyval.expr_fmt).expresion_str = construir_expresion((yyvsp[-2].expr_fmt).expresion_str, "-", (yyvsp[0].expr_fmt).expresion_str);
-          free((yyvsp[-2].expr_fmt).expresion_str);
-          free((yyvsp[0].expr_fmt).expresion_str);
-      }
-#line 1234 "calc_complex.tab.c"
-    break;
-
-  case 14: /* expr: expr '*' expr  */
-#line 160 "calc_complex.y"
-                           { 
-          /* (a+bi)(c+di) = (ac-bd) + (ad+bc)i */
-          (yyval.expr_fmt).valor.real = (yyvsp[-2].expr_fmt).valor.real * (yyvsp[0].expr_fmt).valor.real - (yyvsp[-2].expr_fmt).valor.imag * (yyvsp[0].expr_fmt).valor.imag;
-          (yyval.expr_fmt).valor.imag = (yyvsp[-2].expr_fmt).valor.real * (yyvsp[0].expr_fmt).valor.imag + (yyvsp[-2].expr_fmt).valor.imag * (yyvsp[0].expr_fmt).valor.real;
-          (yyval.expr_fmt).expresion_str = construir_expresion((yyvsp[-2].expr_fmt).expresion_str, "*", (yyvsp[0].expr_fmt).expresion_str);
-          free((yyvsp[-2].expr_fmt).expresion_str);
-          free((yyvsp[0].expr_fmt).expresion_str);
-      }
-#line 1247 "calc_complex.tab.c"
-    break;
-
-  case 15: /* expr: expr '/' expr  */
-#line 168 "calc_complex.y"
-                           { 
-          /* (a+bi)/(c+di) = [(ac+bd) + (bc-ad)i] / (c²+d²) */
-          double divisor = (yyvsp[0].expr_fmt).valor.real * (yyvsp[0].expr_fmt).valor.real + (yyvsp[0].expr_fmt).valor.imag * (yyvsp[0].expr_fmt).valor.imag;
-          if (divisor == 0) {
-              yyerror("División por cero");
-              (yyval.expr_fmt).valor.real = 0;
-              (yyval.expr_fmt).valor.imag = 0;
-          } else {
-              (yyval.expr_fmt).valor.real = ((yyvsp[-2].expr_fmt).valor.real * (yyvsp[0].expr_fmt).valor.real + (yyvsp[-2].expr_fmt).valor.imag * (yyvsp[0].expr_fmt).valor.imag) / divisor;
-              (yyval.expr_fmt).valor.imag = ((yyvsp[-2].expr_fmt).valor.imag * (yyvsp[0].expr_fmt).valor.real - (yyvsp[-2].expr_fmt).valor.real * (yyvsp[0].expr_fmt).valor.imag) / divisor;
-          }
-          (yyval.expr_fmt).expresion_str = construir_expresion((yyvsp[-2].expr_fmt).expresion_str, "/", (yyvsp[0].expr_fmt).expresion_str);
-          free((yyvsp[-2].expr_fmt).expresion_str);
-          free((yyvsp[0].expr_fmt).expresion_str);
-      }
-#line 1267 "calc_complex.tab.c"
-    break;
-
-  case 16: /* expr: '(' expr ')'  */
-#line 183 "calc_complex.y"
-                           { 
-          (yyval.expr_fmt).valor = (yyvsp[-1].expr_fmt).valor; 
-          char *temp = malloc(strlen((yyvsp[-1].expr_fmt).expresion_str) + 3);
-          sprintf(temp, "(%s)", (yyvsp[-1].expr_fmt).expresion_str);
-          (yyval.expr_fmt).expresion_str = temp;
-          free((yyvsp[-1].expr_fmt).expresion_str);
-      }
-#line 1279 "calc_complex.tab.c"
-    break;
-
-  case 17: /* expr: '-' expr  */
-#line 190 "calc_complex.y"
-                            { 
-          (yyval.expr_fmt).valor.real = -(yyvsp[0].expr_fmt).valor.real; 
-          (yyval.expr_fmt).valor.imag = -(yyvsp[0].expr_fmt).valor.imag;
-          char *temp = malloc(strlen((yyvsp[0].expr_fmt).expresion_str) + 3);
-          sprintf(temp, "-%s", (yyvsp[0].expr_fmt).expresion_str);
-          (yyval.expr_fmt).expresion_str = temp;
-          free((yyvsp[0].expr_fmt).expresion_str);
-      }
-#line 1292 "calc_complex.tab.c"
-    break;
-
-  case 18: /* expr: numero_complejo  */
-#line 198 "calc_complex.y"
-                           { 
-          (yyval.expr_fmt).valor = (yyvsp[0].expr_fmt).valor;
-          (yyval.expr_fmt).expresion_str = (yyvsp[0].expr_fmt).expresion_str;
-      }
-#line 1301 "calc_complex.tab.c"
-    break;
-
-  case 19: /* numero_complejo: REAL  */
-#line 205 "calc_complex.y"
-                           { 
-          (yyval.expr_fmt).valor.real = (yyvsp[0].real); 
-          (yyval.expr_fmt).valor.imag = 0;
-          (yyval.expr_fmt).expresion_str = malloc(50);
-          sprintf((yyval.expr_fmt).expresion_str, "%.6g", (yyvsp[0].real));
       }
 #line 1312 "calc_complex.tab.c"
     break;
 
-  case 20: /* numero_complejo: IMAGINARY  */
-#line 211 "calc_complex.y"
+  case 18: /* linea_con_formato: expr FMT_B  */
+#line 243 "calc_complex.y"
+                          { 
+          (yyval.expr_fmt).arbol = (yyvsp[-1].nodo);
+          (yyval.expr_fmt).expresion_str = (yyvsp[-1].nodo)->expresion_str ? strdup((yyvsp[-1].nodo)->expresion_str) : strdup("");
+          (yyval.expr_fmt).formato = FMT_BINARIA;
+      }
+#line 1322 "calc_complex.tab.c"
+    break;
+
+  case 19: /* linea_con_formato: expr FMT_C  */
+#line 248 "calc_complex.y"
+                          { 
+          (yyval.expr_fmt).arbol = (yyvsp[-1].nodo);
+          (yyval.expr_fmt).expresion_str = (yyvsp[-1].nodo)->expresion_str ? strdup((yyvsp[-1].nodo)->expresion_str) : strdup("");
+          (yyval.expr_fmt).formato = FMT_CARTESIANA;
+      }
+#line 1332 "calc_complex.tab.c"
+    break;
+
+  case 20: /* linea_con_formato: expr FMT_P  */
+#line 253 "calc_complex.y"
+                          { 
+          (yyval.expr_fmt).arbol = (yyvsp[-1].nodo);
+          (yyval.expr_fmt).expresion_str = (yyvsp[-1].nodo)->expresion_str ? strdup((yyvsp[-1].nodo)->expresion_str) : strdup("");
+          (yyval.expr_fmt).formato = FMT_POLAR;
+      }
+#line 1342 "calc_complex.tab.c"
+    break;
+
+  case 21: /* linea_con_formato: expr FMT_E  */
+#line 258 "calc_complex.y"
+                          { 
+          (yyval.expr_fmt).arbol = (yyvsp[-1].nodo);
+          (yyval.expr_fmt).expresion_str = (yyvsp[-1].nodo)->expresion_str ? strdup((yyvsp[-1].nodo)->expresion_str) : strdup("");
+          (yyval.expr_fmt).formato = FMT_EXPONENCIAL;
+      }
+#line 1352 "calc_complex.tab.c"
+    break;
+
+  case 22: /* expr: expr '+' expr  */
+#line 266 "calc_complex.y"
+                           { 
+          (yyval.nodo) = crear_nodo_binario(NODE_SUMA, (yyvsp[-2].nodo), (yyvsp[0].nodo), "+");
+      }
+#line 1360 "calc_complex.tab.c"
+    break;
+
+  case 23: /* expr: expr '-' expr  */
+#line 269 "calc_complex.y"
+                           { 
+          (yyval.nodo) = crear_nodo_binario(NODE_RESTA, (yyvsp[-2].nodo), (yyvsp[0].nodo), "-");
+      }
+#line 1368 "calc_complex.tab.c"
+    break;
+
+  case 24: /* expr: expr '*' expr  */
+#line 272 "calc_complex.y"
+                           { 
+          (yyval.nodo) = crear_nodo_binario(NODE_MULT, (yyvsp[-2].nodo), (yyvsp[0].nodo), "*");
+      }
+#line 1376 "calc_complex.tab.c"
+    break;
+
+  case 25: /* expr: expr '/' expr  */
+#line 275 "calc_complex.y"
+                           { 
+          (yyval.nodo) = crear_nodo_binario(NODE_DIV, (yyvsp[-2].nodo), (yyvsp[0].nodo), "/");
+      }
+#line 1384 "calc_complex.tab.c"
+    break;
+
+  case 26: /* expr: '(' expr ')'  */
+#line 278 "calc_complex.y"
+                           { 
+          (yyval.nodo) = (yyvsp[-1].nodo);
+          char *temp = malloc(strlen((yyvsp[-1].nodo)->expresion_str) + 3);
+          sprintf(temp, "(%s)", (yyvsp[-1].nodo)->expresion_str);
+          free((yyvsp[-1].nodo)->expresion_str);
+          (yyvsp[-1].nodo)->expresion_str = temp;
+      }
+#line 1396 "calc_complex.tab.c"
+    break;
+
+  case 27: /* expr: '-' expr  */
+#line 285 "calc_complex.y"
+                            { 
+          (yyval.nodo) = crear_nodo_unario((yyvsp[0].nodo));
+      }
+#line 1404 "calc_complex.tab.c"
+    break;
+
+  case 28: /* expr: IDENTIFIER  */
+#line 288 "calc_complex.y"
                            {
-          /* Nuevo: manejo de imaginarios solos (i, 2i, -3i, etc.) */
+          (yyval.nodo) = crear_nodo_variable((yyvsp[0].str));
+          free((yyvsp[0].str));
+      }
+#line 1413 "calc_complex.tab.c"
+    break;
+
+  case 29: /* expr: numero_complejo  */
+#line 292 "calc_complex.y"
+                           { 
+          (yyval.nodo) = (yyvsp[0].nodo);
+      }
+#line 1421 "calc_complex.tab.c"
+    break;
+
+  case 30: /* numero_complejo: REAL  */
+#line 298 "calc_complex.y"
+                           { 
+          Complex c;
+          c.real = (yyvsp[0].real); 
+          c.imag = 0;
+          char *expr_str = malloc(50);
+          sprintf(expr_str, "%.6g", (yyvsp[0].real));
+          (yyval.nodo) = crear_nodo_numero(c, expr_str);
+          free(expr_str);
+      }
+#line 1435 "calc_complex.tab.c"
+    break;
+
+  case 31: /* numero_complejo: IMAGINARY  */
+#line 307 "calc_complex.y"
+                           {
           char *str = (yyvsp[0].str);
-          (yyval.expr_fmt).valor.real = 0;
+          Complex c;
+          c.real = 0;
           
-          /* Extraer el coeficiente antes de 'i' */
           if (strcmp(str, "i") == 0 || strcmp(str, "I") == 0) {
-              (yyval.expr_fmt).valor.imag = 1.0;
+              c.imag = 1.0;
           } else if (strcmp(str, "-i") == 0 || strcmp(str, "-I") == 0) {
-              (yyval.expr_fmt).valor.imag = -1.0;
+              c.imag = -1.0;
           } else if (strcmp(str, "+i") == 0 || strcmp(str, "+I") == 0) {
-              (yyval.expr_fmt).valor.imag = 1.0;
+              c.imag = 1.0;
           } else {
-              /* Eliminar la 'i' o 'I' al final */
               char *temp = strdup(str);
               int len = strlen(temp);
               if (temp[len-1] == 'i' || temp[len-1] == 'I') {
                   temp[len-1] = '\0';
               }
-              (yyval.expr_fmt).valor.imag = atof(temp);
+              c.imag = atof(temp);
               free(temp);
           }
           
-          (yyval.expr_fmt).expresion_str = strdup((yyvsp[0].str));
+          (yyval.nodo) = crear_nodo_numero(c, (yyvsp[0].str));
           free((yyvsp[0].str));
       }
-#line 1343 "calc_complex.tab.c"
+#line 1464 "calc_complex.tab.c"
     break;
 
-  case 21: /* numero_complejo: COMPLEJO_STR  */
-#line 237 "calc_complex.y"
+  case 32: /* numero_complejo: COMPLEJO_STR  */
+#line 331 "calc_complex.y"
                            { 
-          /* Parseo del string complejo */
           char *str = (yyvsp[0].str);
           Complex c = {0, 0};
           
-          /* Detectar formato */
           if (strchr(str, ',')) {
-              /* Formato cartesiano (x,y) */
               double x, y;
               if (sscanf(str, "(%lf,%lf)", &x, &y) == 2) {
                   c = cartesiano_a_complejo(x, y);
               }
           } else if (strstr(str, "∠") || strstr(str, "<")) {
-              /* Formato polar r∠θ */
               double r, theta;
               if (sscanf(str, "%lf∠%lf", &r, &theta) == 2 || 
                   sscanf(str, "%lf<%lf", &r, &theta) == 2) {
                   c = polar_a_complejo(r, grados_a_radianes(theta));
               }
           } else if (strstr(str, "e^")) {
-              /* Formato exponencial r*e^(θi) */
               double r, theta;
               if (sscanf(str, "%lf*e^(%lfi)", &r, &theta) == 2) {
                   c = exponencial_a_complejo(r, theta);
               }
           } else {
-              /* Formato a+bi estándar */
               int len = strlen(str);
               int sign_pos = -1;
               
@@ -1392,7 +1507,6 @@ yyreduce:
                   }
                   free(temp);
               } else if (strchr(str, 'i') || strchr(str, 'I')) {
-                  /* Solo parte imaginaria */
                   c.real = 0;
                   c.imag = atof(str);
               } else {
@@ -1401,15 +1515,14 @@ yyreduce:
               }
           }
           
-          (yyval.expr_fmt).valor = c;
-          (yyval.expr_fmt).expresion_str = strdup((yyvsp[0].str));
+          (yyval.nodo) = crear_nodo_numero(c, (yyvsp[0].str));
           free((yyvsp[0].str));
       }
-#line 1409 "calc_complex.tab.c"
+#line 1522 "calc_complex.tab.c"
     break;
 
 
-#line 1413 "calc_complex.tab.c"
+#line 1526 "calc_complex.tab.c"
 
       default: break;
     }
@@ -1602,11 +1715,179 @@ yyreturnlab:
   return yyresult;
 }
 
-#line 300 "calc_complex.y"
+#line 386 "calc_complex.y"
 
 
 void yyerror(const char *s) {
     fprintf(stderr, "Error: %s\n", s);
+}
+
+/* === NUEVAS FUNCIONES PARA EL AST === */
+
+Nodo* crear_nodo_numero(Complex c, const char *expr_str) {
+    Nodo *nodo = malloc(sizeof(Nodo));
+    nodo->tipo = NODE_NUMERO;
+    nodo->dato.numero = c;
+    nodo->expresion_str = strdup(expr_str);
+    return nodo;
+}
+
+Nodo* crear_nodo_variable(const char *nombre) {
+    Nodo *nodo = malloc(sizeof(Nodo));
+    nodo->tipo = NODE_VARIABLE;
+    nodo->dato.variable = strdup(nombre);
+    nodo->expresion_str = strdup(nombre);
+    return nodo;
+}
+
+Nodo* crear_nodo_binario(TipoNodo tipo, Nodo *izq, Nodo *der, const char *op) {
+    Nodo *nodo = malloc(sizeof(Nodo));
+    nodo->tipo = tipo;
+    nodo->dato.binario.izq = izq;
+    nodo->dato.binario.der = der;
+    nodo->expresion_str = construir_expresion(izq->expresion_str, op, der->expresion_str);
+    return nodo;
+}
+
+Nodo* crear_nodo_unario(Nodo *expr) {
+    Nodo *nodo = malloc(sizeof(Nodo));
+    nodo->tipo = NODE_NEG;
+    nodo->dato.unario = expr;
+    char *temp = malloc(strlen(expr->expresion_str) + 3);
+    sprintf(temp, "-%s", expr->expresion_str);
+    nodo->expresion_str = temp;
+    return nodo;
+}
+
+Complex evaluar_nodo(Nodo *nodo) {
+    Complex resultado = {0, 0};
+    
+    if (!nodo) return resultado;
+    
+    switch (nodo->tipo) {
+        case NODE_NUMERO:
+            return nodo->dato.numero;
+            
+        case NODE_VARIABLE: {
+            Complex *valor = buscar_simbolo(nodo->dato.variable);
+            if (valor) {
+                return *valor;
+            } else {
+                char error_msg[256];
+                sprintf(error_msg, "Variable '%s' no definida", nodo->dato.variable);
+                yyerror(error_msg);
+                return resultado;
+            }
+        }
+            
+        case NODE_SUMA: {
+            Complex izq = evaluar_nodo(nodo->dato.binario.izq);
+            Complex der = evaluar_nodo(nodo->dato.binario.der);
+            resultado.real = izq.real + der.real;
+            resultado.imag = izq.imag + der.imag;
+            return resultado;
+        }
+            
+        case NODE_RESTA: {
+            Complex izq = evaluar_nodo(nodo->dato.binario.izq);
+            Complex der = evaluar_nodo(nodo->dato.binario.der);
+            resultado.real = izq.real - der.real;
+            resultado.imag = izq.imag - der.imag;
+            return resultado;
+        }
+            
+        case NODE_MULT: {
+            Complex izq = evaluar_nodo(nodo->dato.binario.izq);
+            Complex der = evaluar_nodo(nodo->dato.binario.der);
+            resultado.real = izq.real * der.real - izq.imag * der.imag;
+            resultado.imag = izq.real * der.imag + izq.imag * der.real;
+            return resultado;
+        }
+            
+        case NODE_DIV: {
+            Complex izq = evaluar_nodo(nodo->dato.binario.izq);
+            Complex der = evaluar_nodo(nodo->dato.binario.der);
+            double divisor = der.real * der.real + der.imag * der.imag;
+            if (divisor == 0) {
+                yyerror("División por cero");
+                return resultado;
+            }
+            resultado.real = (izq.real * der.real + izq.imag * der.imag) / divisor;
+            resultado.imag = (izq.imag * der.real - izq.real * der.imag) / divisor;
+            return resultado;
+        }
+            
+        case NODE_NEG: {
+            Complex val = evaluar_nodo(nodo->dato.unario);
+            resultado.real = -val.real;
+            resultado.imag = -val.imag;
+            return resultado;
+        }
+    }
+    
+    return resultado;
+}
+
+void liberar_nodo(Nodo *nodo) {
+    if (!nodo) return;
+    
+    switch (nodo->tipo) {
+        case NODE_NUMERO:
+            break;
+        case NODE_VARIABLE:
+            free(nodo->dato.variable);
+            break;
+        case NODE_SUMA:
+        case NODE_RESTA:
+        case NODE_MULT:
+        case NODE_DIV:
+            liberar_nodo(nodo->dato.binario.izq);
+            liberar_nodo(nodo->dato.binario.der);
+            break;
+        case NODE_NEG:
+            liberar_nodo(nodo->dato.unario);
+            break;
+    }
+    
+    if (nodo->expresion_str) {
+        free(nodo->expresion_str);
+    }
+    free(nodo);
+}
+
+/* === FUNCIONES DE TABLA DE SÍMBOLOS === */
+
+void agregar_simbolo(const char *nombre, Complex valor) {
+    for (int i = 0; i < num_simbolos; i++) {
+        if (strcmp(tabla_simbolos[i].nombre, nombre) == 0) {
+            tabla_simbolos[i].valor = valor;
+            return;
+        }
+    }
+    
+    if (num_simbolos < MAX_SYMBOLS) {
+        tabla_simbolos[num_simbolos].nombre = strdup(nombre);
+        tabla_simbolos[num_simbolos].valor = valor;
+        num_simbolos++;
+    } else {
+        yyerror("Tabla de símbolos llena");
+    }
+}
+
+Complex* buscar_simbolo(const char *nombre) {
+    for (int i = 0; i < num_simbolos; i++) {
+        if (strcmp(tabla_simbolos[i].nombre, nombre) == 0) {
+            return &tabla_simbolos[i].valor;
+        }
+    }
+    return NULL;
+}
+
+void limpiar_tabla_simbolos() {
+    for (int i = 0; i < num_simbolos; i++) {
+        free(tabla_simbolos[i].nombre);
+    }
+    num_simbolos = 0;
 }
 
 /* === FUNCIONES DE CONVERSIÓN === */
@@ -1626,7 +1907,6 @@ Complex polar_a_complejo(double r, double theta) {
 }
 
 Complex exponencial_a_complejo(double r, double theta) {
-    /* r*e^(θi) = r*cos(θ) + r*sin(θ)i */
     return polar_a_complejo(r, theta);
 }
 
@@ -1655,26 +1935,11 @@ char* construir_expresion(const char *izq, const char *op, const char *der) {
     return result;
 }
 
-char* format_number(Complex c) {
-    char *result = malloc(100);
-    if (fabs(c.imag) < 1e-10) {
-        sprintf(result, "%.6g", c.real);
-    } else if (fabs(c.real) < 1e-10) {
-        sprintf(result, "%.6gi", c.imag);
-    } else if (c.imag > 0) {
-        sprintf(result, "%.6g+%.6gi", c.real, c.imag);
-    } else {
-        sprintf(result, "%.6g%.6gi", c.real, c.imag);
-    }
-    return result;
-}
-
 /* === FUNCIONES DE IMPRESIÓN === */
 
 void print_binaria(Complex c) {
     FILE *out = archivo_salida ? archivo_salida : stdout;
     
-    /* Formato binómico: a+bi */
     if (fabs(c.imag) < 1e-10) {
         fprintf(out, "%.6g", c.real);
     } else if (fabs(c.real) < 1e-10) {
@@ -1688,8 +1953,6 @@ void print_binaria(Complex c) {
 
 void print_cartesiana(Complex c) {
     FILE *out = archivo_salida ? archivo_salida : stdout;
-    
-    /* Formato cartesiano: (a,b) */
     fprintf(out, "(%.6g,%.6g)", c.real, c.imag);
 }
 
@@ -1698,8 +1961,6 @@ void print_polar(Complex c) {
     double r = complejo_modulo(c);
     double theta = complejo_argumento(c);
     double theta_grados = radianes_a_grados(theta);
-    
-    /* Formato polar: r∠θ */
     fprintf(out, "%.6g∠%.6g°", r, theta_grados);
 }
 
@@ -1707,18 +1968,14 @@ void print_exponencial(Complex c) {
     FILE *out = archivo_salida ? archivo_salida : stdout;
     double r = complejo_modulo(c);
     double theta = complejo_argumento(c);
-    
-    /* Formato exponencial: r*e^(θi) */
     fprintf(out, "%.6g*e^(%.6gi)", r, theta);
 }
 
 void print_complex(Complex c, Formato formato, const char *expr_str) {
     FILE *out = archivo_salida ? archivo_salida : stdout;
     
-    /* Imprimir la expresión original */
     fprintf(out, "%s = ", expr_str);
     
-    /* Imprimir el resultado en el formato especificado */
     switch (formato) {
         case FMT_BINARIA:
             print_binaria(c);
@@ -1748,24 +2005,21 @@ void mostrar_uso(const char *programa) {
     fprintf(stderr, "  -i archivo  Lee entrada desde archivo\n");
     fprintf(stderr, "  -o archivo  Escribe salida a archivo\n");
     fprintf(stderr, "\nFormatos de entrada aceptados:\n");
-    fprintf(stderr, "  Binaria: a+bi, a-bi, bi, i (imaginarios solos)\n");
+    fprintf(stderr, "  Binaria: a+bi, a-bi, bi, i\n");
     fprintf(stderr, "  Cartesiana: (a,b)\n");
-    fprintf(stderr, "  Polar: r∠θ, r<θ (θ en grados)\n");
+    fprintf(stderr, "  Polar: r∠θ (θ en grados)\n");
     fprintf(stderr, "  Exponencial: r*e^(θi) (θ en radianes)\n");
     fprintf(stderr, "\nFlags por línea:\n");
-    fprintf(stderr, "  :b  Mostrar resultado en formato binaria\n");
-    fprintf(stderr, "  :c  Mostrar resultado en formato cartesiana\n");
-    fprintf(stderr, "  :p  Mostrar resultado en formato polar\n");
-    fprintf(stderr, "  :e  Mostrar resultado en formato exponencial\n");
+    fprintf(stderr, "  :b  Binaria  :c  Cartesiana  :p  Polar  :e  Exponencial\n");
+    fprintf(stderr, "\nCláusula WHERE (NUEVA SINTAXIS):\n");
+    fprintf(stderr, "  expresion where var1=valor1 var2=valor2\n");
     fprintf(stderr, "\nEjemplos:\n");
-    fprintf(stderr, "  3+4i * 5-2i        -> usa formato por defecto\n");
-    fprintf(stderr, "  3+4i * 5-2i :p     -> resultado en polar\n");
-    fprintf(stderr, "  i + 2i :c          -> imaginarios solos, resultado cartesiano\n");
-    fprintf(stderr, "  %s -p -i entrada.txt -o salida.txt\n", programa);
+    fprintf(stderr, "  3+4i * 5-2i\n");
+    fprintf(stderr, "  x+y where x=5+1i y=2i :p\n");
+    fprintf(stderr, "  a-b+3i where a=10+i b=a+a :c\n");
 }
 
 int main(int argc, char **argv) {
-    /* Procesar argumentos */
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], "-b") == 0) {
             formato_salida_defecto = FMT_BINARIA;
@@ -1802,15 +2056,14 @@ int main(int argc, char **argv) {
     
     if (!archivo_entrada) {
         printf("Calculadora de números complejos (Ctrl+D para salir)\n");
-        printf("Formato de salida por defecto: ");
+        printf("Formato de salida: ");
         switch (formato_salida_defecto) {
             case FMT_BINARIA: printf("Binaria (a+bi)\n"); break;
             case FMT_CARTESIANA: printf("Cartesiana (a,b)\n"); break;
             case FMT_POLAR: printf("Polar (r∠θ)\n"); break;
             case FMT_EXPONENCIAL: printf("Exponencial (r*e^(θi))\n"); break;
         }
-        printf("Usa :b, :c, :p, :e al final de cada línea para cambiar formato\n");
-        printf("\n");
+        printf("Sintaxis: expresion where var1=val1 var2=val2\n\n");
     }
     
     yyparse();

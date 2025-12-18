@@ -2,6 +2,8 @@
 #include "calc_complex.tab.h"
 #include <stdlib.h>
 #include <string.h>
+
+static int newline_pendiente = 0;
 %}
 
 %option noyywrap
@@ -10,6 +12,7 @@ digit       [0-9]
 sign        [+\-]
 realPlus    {digit}+(\.{digit}+)?([Ee]{sign}?{digit}+)?
 real        {sign}?{realPlus}
+identifier  [a-zA-Z_][a-zA-Z0-9_]*
 
 /* Patrones para diferentes formatos */
 complex_bin {real}{sign}{realPlus}[iI]
@@ -30,6 +33,9 @@ imaginary   {sign}?{realPlus}?[iI]
 ":p"             { return FMT_P; }
 ":e"             { return FMT_E; }
 
+"where"          { return WHERE; }
+"then"           { return THEN; }
+
 {imaginary}      { 
     if (strlen(yytext) == 1 && (yytext[0] == 'i' || yytext[0] == 'I')) {
         /* Solo 'i' o 'I' */
@@ -47,11 +53,33 @@ imaginary   {sign}?{realPlus}?[iI]
     }
 }
 
+{identifier}     { 
+    /* Verificar que no sea 'i' o 'I' solo */
+    if ((strcmp(yytext, "i") == 0 || strcmp(yytext, "I") == 0)) {
+        yylval.str = strdup(yytext);
+        return IMAGINARY;
+    }
+    yylval.str = strdup(yytext); 
+    return IDENTIFIER; 
+}
+
 {real}           { yylval.real = atof(yytext); return REAL; }
 
 [ \t]+           { /* ignore spaces */ }
-\n               { return '\n'; }
+
+\n               { 
+    newline_pendiente = 1;
+    return '\n'; 
+}
 
 .                { return yytext[0]; }
+
+<<EOF>>          {
+    if (newline_pendiente) {
+        newline_pendiente = 0;
+        return '\n';
+    }
+    yyterminate();
+}
 
 %%

@@ -1,25 +1,26 @@
 CC = gcc
-CFLAGS = -Wall -g #-DYYDEBUG=1
-LDFLAGS = -lm
+CFLAGS = -Wall -g -lm
+BISON = bison
+FLEX = flex
 
-all: calc_complex
+TARGET = calc_complex
+SOURCES = calc_complex.tab.c lex.yy.c
+OBJECTS = $(SOURCES:.c=.o)
 
-calc_complex: calc_complex.tab.o lex.yy.o
-	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+all: $(TARGET)
+
+$(TARGET): $(OBJECTS)
+	$(CC) -o $@ $^ $(CFLAGS)
 
 calc_complex.tab.c calc_complex.tab.h: calc_complex.y
-	bison -d calc_complex.y
+	$(BISON) -d $<
 
 lex.yy.c: calc_complex.l calc_complex.tab.h
-	flex calc_complex.l
+	$(FLEX) $<
 
-calc_complex.tab.o: calc_complex.tab.c
-	$(CC) $(CFLAGS) -c $<
-
-lex.yy.o: lex.yy.c
-	$(CC) $(CFLAGS) -c $<
+%.o: %.c
+	$(CC) -c $< $(CFLAGS)
 
 clean:
-	rm -f calc_complex *.o calc_complex.tab.c calc_complex.tab.h lex.yy.c
-
-.PHONY: all clean
+	rm -f $(TARGET) $(OBJECTS) calc_complex.tab.c calc_complex.tab.h lex.yy.c
+.PHONY: all clean test
