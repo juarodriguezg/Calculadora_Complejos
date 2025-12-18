@@ -56,13 +56,13 @@ extern int yydebug;
     
     /* Formatos de entrada/salida */
     typedef enum {
-        FMT_BINARIA,      /* a+bi (formato binómico) */
+        FMT_BINARIA,      /* a+bi  */
         FMT_CARTESIANA,   /* (a,b) */
         FMT_POLAR,        /* r∠θ */
         FMT_EXPONENCIAL   /* r*e^(θi) */
     } Formato;
     
-    /* === NUEVO: Tipos de nodos para el AST === */
+    /* === Nodos para el AST === */
     typedef enum {
         NODE_NUMERO,
         NODE_VARIABLE,
@@ -77,13 +77,13 @@ extern int yydebug;
     typedef struct Nodo {
         TipoNodo tipo;
         union {
-            Complex numero;           /* Para NODE_NUMERO */
-            char *variable;           /* Para NODE_VARIABLE */
-            struct {                  /* Para operaciones binarias */
+            Complex numero;           /*NODE_NUMERO */
+            char *variable;           /*NODE_VARIABLE */
+            struct {                  /*Operaciones binarias */
                 struct Nodo *izq;
                 struct Nodo *der;
             } binario;
-            struct Nodo *unario;     /* Para NODE_NEG */
+            struct Nodo *unario;     /*NODE_NEG */
         } dato;
         char *expresion_str;
     } Nodo;

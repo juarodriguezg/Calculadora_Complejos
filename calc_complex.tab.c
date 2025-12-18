@@ -148,7 +148,7 @@ typedef enum yysymbol_kind_t yysymbol_kind_t;
     Simbolo tabla_simbolos[MAX_SYMBOLS];
     int num_simbolos = 0;
     
-    /* === NUEVAS: Funciones para el AST === */
+    /* ===Funciones para el AST === */
     Nodo* crear_nodo_numero(Complex c, const char *expr_str);
     Nodo* crear_nodo_variable(const char *nombre);
     Nodo* crear_nodo_binario(TipoNodo tipo, Nodo *izq, Nodo *der, const char *op);
@@ -1215,10 +1215,10 @@ yyreduce:
   case 8: /* expresion_completa: expr WHERE lista_asignaciones formato_opcional  */
 #line 182 "calc_complex.y"
                                                       {
-          /* La expresión ya está en el AST, las variables están en la tabla */
+          /* Expresión en el AST y variables en la tabla */
           (yyval.expr_fmt).arbol = (yyvsp[-3].nodo);
           
-          /* Construir string completo con where */
+          /* String con where */
           size_t len = strlen((yyvsp[-3].nodo)->expresion_str) + strlen(" where ") + strlen((yyvsp[-1].str)) + 1;
           char *full_expr = malloc(len);
           sprintf(full_expr, "%s where %s", (yyvsp[-3].nodo)->expresion_str, (yyvsp[-1].str));
@@ -1285,7 +1285,7 @@ yyreduce:
   case 16: /* asignacion: IDENTIFIER '=' expr  */
 #line 221 "calc_complex.y"
                                          {
-          /* Evaluar la expresión AHORA (puede usar variables ya definidas) */
+          /* Evaluar la expresión AHORA */
           Complex valor = evaluar_nodo((yyvsp[0].nodo));
           agregar_simbolo((yyvsp[-2].str), valor);
           
@@ -1722,7 +1722,7 @@ void yyerror(const char *s) {
     fprintf(stderr, "Error: %s\n", s);
 }
 
-/* === NUEVAS FUNCIONES PARA EL AST === */
+/* ===FUNCIONES PARA EL AST === */
 
 Nodo* crear_nodo_numero(Complex c, const char *expr_str) {
     Nodo *nodo = malloc(sizeof(Nodo));

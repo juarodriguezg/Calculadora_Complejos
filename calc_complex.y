@@ -8,13 +8,13 @@
     
     /* Formatos de entrada/salida */
     typedef enum {
-        FMT_BINARIA,      /* a+bi (formato binómico) */
+        FMT_BINARIA,      /* a+bi  */
         FMT_CARTESIANA,   /* (a,b) */
         FMT_POLAR,        /* r∠θ */
         FMT_EXPONENCIAL   /* r*e^(θi) */
     } Formato;
     
-    /* === NUEVO: Tipos de nodos para el AST === */
+    /* === Nodos para el AST === */
     typedef enum {
         NODE_NUMERO,
         NODE_VARIABLE,
@@ -29,13 +29,13 @@
     typedef struct Nodo {
         TipoNodo tipo;
         union {
-            Complex numero;           /* Para NODE_NUMERO */
-            char *variable;           /* Para NODE_VARIABLE */
-            struct {                  /* Para operaciones binarias */
+            Complex numero;           /*NODE_NUMERO */
+            char *variable;           /*NODE_VARIABLE */
+            struct {                  /*Operaciones binarias */
                 struct Nodo *izq;
                 struct Nodo *der;
             } binario;
-            struct Nodo *unario;     /* Para NODE_NEG */
+            struct Nodo *unario;     /*NODE_NEG */
         } dato;
         char *expresion_str;
     } Nodo;
@@ -76,7 +76,7 @@
     Simbolo tabla_simbolos[MAX_SYMBOLS];
     int num_simbolos = 0;
     
-    /* === NUEVAS: Funciones para el AST === */
+    /* ===Funciones para el AST === */
     Nodo* crear_nodo_numero(Complex c, const char *expr_str);
     Nodo* crear_nodo_variable(const char *nombre);
     Nodo* crear_nodo_binario(TipoNodo tipo, Nodo *izq, Nodo *der, const char *op);
@@ -180,10 +180,10 @@ expresion_completa:
           $$.formato = $1.formato;
       }
     | expr WHERE lista_asignaciones formato_opcional  {
-          /* La expresión ya está en el AST, las variables están en la tabla */
+          /* Expresión en el AST y variables en la tabla */
           $$.arbol = $1;
           
-          /* Construir string completo con where */
+          /* String con where */
           size_t len = strlen($1->expresion_str) + strlen(" where ") + strlen($3) + 1;
           char *full_expr = malloc(len);
           sprintf(full_expr, "%s where %s", $1->expresion_str, $3);
@@ -219,7 +219,7 @@ lista_asignaciones:
 
 asignacion:
       IDENTIFIER '=' expr                {
-          /* Evaluar la expresión AHORA (puede usar variables ya definidas) */
+          /* Evaluar la expresión AHORA */
           Complex valor = evaluar_nodo($3);
           agregar_simbolo($1, valor);
           
@@ -389,7 +389,7 @@ void yyerror(const char *s) {
     fprintf(stderr, "Error: %s\n", s);
 }
 
-/* === NUEVAS FUNCIONES PARA EL AST === */
+/* ===FUNCIONES PARA EL AST === */
 
 Nodo* crear_nodo_numero(Complex c, const char *expr_str) {
     Nodo *nodo = malloc(sizeof(Nodo));
